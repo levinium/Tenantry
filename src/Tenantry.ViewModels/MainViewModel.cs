@@ -710,6 +710,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, ISync
         }
 
         _ready = true;
+        // The opening check failed (a Microsoft hiccup): one more try in a minute.
+        if (SyncError is not null)
+            RetrySoon();
         // Choosing a record or ticking rows checks first, so what's shown and changed is current.
         foreach (var list in new[] { Users, Groups, Contacts, Devices, SharePoint.Sites, SharePoint.OneDrives })
             list.PropertyChanged += (_, e) =>
@@ -888,11 +891,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, ISync
                 : sitesOnly ? sync.SyncSitesAsync(report, cancellationToken)
                 : sync.SyncAsync(report, scope, cancellationToken), cancellationToken);
             SyncError = null;
+            // Earlier failed checks are over: their reports leave the Errors list.
+            Tenantry.Core.Diagnostics.ErrorLog.Resolve(SyncErrorSource);
             return changed;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             SyncError = Friendly.Message(e);
+            Tenantry.Core.Diagnostics.ErrorLog.Tag(e, SyncErrorSource);
+            RetrySoon();
             return null;
         }
         finally
@@ -909,6 +916,45 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, ISync
         {
             first.Report(value);
             second.Report(value);
+        }
+    }
+
+    /// <summary>Reports of failed checks for changes, which clear when a check succeeds.</summary>
+    const string SyncErrorSource = "sync";
+
+    /// <summary>After a failed check, how long until one more try (instead of the full interval).</summary>
+    static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(1);
+
+    bool _retryPending;
+
+    /// <summary>
+    /// A check failed (often a brief Microsoft hiccup): try once more in a minute, so the warning
+    /// clears soon rather than at the next regular check. One retry waits at a time.
+    /// </summary>
+    void RetrySoon()
+    {
+        if (_retryPending || !_ready || _lifetime.IsCancellationRequested)
+            return;
+        _retryPending = true;
+        _ = RetryAsync();
+
+        async Task RetryAsync()
+        {
+            try
+            {
+                await Task.Delay(RetryAfterFailure, _lifetime.Token);
+                _retryPending = false;
+                if (SyncError is not null && !IsSyncing && await SyncAsync(null, SyncScope.Changes, _lifetime.Token) > 0)
+                    await FollowLocalCopyAsync();
+            }
+            catch (OperationCanceledException)
+            {
+                // The tenant closed.
+            }
+            finally
+            {
+                _retryPending = false;
+            }
         }
     }
 

@@ -252,6 +252,9 @@ public sealed partial class DataListViewModel : TabViewModel
     public string CountText => IsLoading && Rows.Count == 0 ? "Reading…"
         : Rows.Count == Total ? $"{Total:N0} {_source.Noun}" : $"{Rows.Count:N0} of {Total:N0} {_source.Noun}";
 
+    /// <summary>This list's failures to read, in the Errors list until it reads again.</summary>
+    string ErrorSource => "list:" + _source.Key;
+
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         IsLoading = true;
@@ -266,10 +269,12 @@ public sealed partial class DataListViewModel : TabViewModel
             ColumnsChanged?.Invoke(this, EventArgs.Empty);
             OnPropertyChanged(nameof(Total));
             CountViews();
+            Core.Diagnostics.ErrorLog.Resolve(ErrorSource);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             LoadError = Friendly.Message(e);
+            Core.Diagnostics.ErrorLog.Tag(e, ErrorSource);
         }
         finally
         {
@@ -298,6 +303,7 @@ public sealed partial class DataListViewModel : TabViewModel
         catch (Exception e) when (e is not OperationCanceledException)
         {
             LoadError = Friendly.Message(e);
+            Core.Diagnostics.ErrorLog.Tag(e, ErrorSource);
             return;
         }
         finally
@@ -306,6 +312,8 @@ public sealed partial class DataListViewModel : TabViewModel
                 ShowLoading(null);
         }
         LoadError = null;
+        // The list reads again: an earlier failure to read it is over.
+        Core.Diagnostics.ErrorLog.Resolve(ErrorSource);
         OnPropertyChanged(nameof(Total));
         CountViews();
         Refresh(save: false);

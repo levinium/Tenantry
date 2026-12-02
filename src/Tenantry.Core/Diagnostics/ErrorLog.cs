@@ -15,6 +15,12 @@ public sealed partial record ErrorReport(int Number, DateTimeOffset At, string S
 {
     public RequestDetails? Request { get; } = RequestDetails.Of(Error);
 
+    /// <summary>
+    /// What kept failing ("sync", "list:users"), when the screen can tell it's over: the report
+    /// goes away by itself once that works again (<see cref="ErrorLog.Resolve"/>).
+    /// </summary>
+    public string? Source { get; internal set; }
+
     /// <summary>"14:03 · Couldn't download the directory: Graph 502…" for a list of reports.</summary>
     public string Title => $"{At:h:mm tt} · {Shown}";
 
@@ -147,5 +153,35 @@ public static class ErrorLog
         lock (Gate)
             Reports.Clear();
         Changed?.Invoke(null, EventArgs.Empty);
+    }
+
+    /// <summary>Takes one report off the list (its Dismiss button).</summary>
+    public static void Dismiss(ErrorReport report)
+    {
+        bool removed;
+        lock (Gate)
+            removed = Reports.Remove(report);
+        if (removed)
+            Changed?.Invoke(null, EventArgs.Empty);
+    }
+
+    /// <summary>Marks the report for an exception (recorded when it was shown) as coming from <paramref name="source"/>.</summary>
+    public static void Tag(Exception error, string source)
+    {
+        lock (Gate)
+        {
+            if (Seen.TryGetValue(error, out var report))
+                report.Source = source;
+        }
+    }
+
+    /// <summary>That source works again: its reports go, since what they describe is over.</summary>
+    public static void Resolve(string source)
+    {
+        int removed;
+        lock (Gate)
+            removed = Reports.RemoveAll(r => r.Source == source);
+        if (removed > 0)
+            Changed?.Invoke(null, EventArgs.Empty);
     }
 }

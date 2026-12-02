@@ -95,9 +95,14 @@
               <TextBlock Text="{Binding ReadyText}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-          <!-- Every failure shown this session, with a full report to copy for whoever helps. -->
+          <!-- Every failure shown this session, with a full report to copy for whoever helps;
+               × beside it clears them. Ones that sort themselves out leave on their own. -->
+          <Grid ColumnDefinitions="*,Auto" DataContext="{x:Static vm:ErrorsViewModel.Current}" x:DataType="vm:ErrorsViewModel" IsVisible="{Binding HasErrors}">
+          <Button Grid.Column="1" Classes="rowaction" VerticalAlignment="Center" Command="{Binding ClearCommand}"
+                  ToolTip.Tip="Clear the list of errors">
+            <ic:FluentIcon Icon="Dismiss" FontSize="14" />
+          </Button>
           <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                  DataContext="{x:Static vm:ErrorsViewModel.Current}" x:DataType="vm:ErrorsViewModel" IsVisible="{Binding HasErrors}"
                   ToolTip.Tip="Errors shown this session, with full details to copy">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <ic:FluentIcon Icon="ErrorCircle" FontSize="18" Foreground="{DynamicResource BadgeWarningFg}" />
@@ -109,7 +114,7 @@
                   <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,12">
                     <TextBlock Classes="h3" Text="Errors This Session" />
                     <TextBlock Classes="caption" TextWrapping="Wrap"
-                               Text="Copy a report to send to whoever helps you. Each one says what Tenantry asked Microsoft, what came back and the request IDs Microsoft support looks up." />
+                               Text="Copy a report to send to whoever helps you. Each one says what Tenantry asked Microsoft, what came back and the request IDs Microsoft support looks up. A failed check for changes or list read leaves on its own once it works again." />
                     <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource BadgeWarningFg}" Text="{x:Static vm:ErrorsViewModel.Caution}" />
                   </StackPanel>
                   <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
@@ -137,14 +142,24 @@
                                 <SelectableTextBlock Text="{Binding Shown}" TextWrapping="Wrap" />
                                 <TextBlock Classes="caption" Text="{Binding Summary}" TextWrapping="Wrap" />
                               </StackPanel>
-                              <Button Grid.Column="1" Classes="staysopen" VerticalAlignment="Top"
-                                      Command="{Binding $parent[ItemsControl].((vm:ErrorsViewModel)DataContext).CopyCommand}" CommandParameter="{Binding}"
-                                      ToolTip.Tip="Copy this error's full report">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                  <ic:FluentIcon Icon="Copy" FontSize="14" />
-                                  <TextBlock Text="{Binding CopyLabel}" VerticalAlignment="Center" />
-                                </StackPanel>
-                              </Button>
+                              <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Top">
+                                <Button Classes="staysopen" HorizontalAlignment="Stretch"
+                                        Command="{Binding $parent[ItemsControl].((vm:ErrorsViewModel)DataContext).CopyCommand}" CommandParameter="{Binding}"
+                                        ToolTip.Tip="Copy this error's full report">
+                                  <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ic:FluentIcon Icon="Copy" FontSize="14" />
+                                    <TextBlock Text="{Binding CopyLabel}" VerticalAlignment="Center" />
+                                  </StackPanel>
+                                </Button>
+                                <Button Classes="staysopen" HorizontalAlignment="Stretch"
+                                        Command="{Binding $parent[ItemsControl].((vm:ErrorsViewModel)DataContext).DismissCommand}" CommandParameter="{Binding}"
+                                        ToolTip.Tip="Take this one off the list">
+                                  <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ic:FluentIcon Icon="Dismiss" FontSize="14" />
+                                    <TextBlock Text="Dismiss" VerticalAlignment="Center" />
+                                  </StackPanel>
+                                </Button>
+                              </StackPanel>
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -155,6 +170,7 @@
               </Flyout>
             </Button.Flyout>
           </Button>
+          </Grid>
           <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <ic:FluentIcon Icon="Key" FontSize="18" />

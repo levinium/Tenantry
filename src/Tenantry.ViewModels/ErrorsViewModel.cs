@@ -72,6 +72,10 @@ public sealed partial class ErrorsViewModel : ObservableObject
     [RelayCommand]
     void Clear() => ErrorLog.Clear();
 
+    /// <summary>Takes one report off the list; the panel stays open on the rest.</summary>
+    [RelayCommand]
+    void Dismiss(ErrorRow row) => ErrorLog.Dismiss(row.Report);
+
     /// <summary>The report for an error message shown on screen, for a banner's Copy Details button.</summary>
     public static void CopyDetailsFor(string? shown)
     {

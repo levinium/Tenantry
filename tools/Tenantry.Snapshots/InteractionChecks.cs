@@ -878,9 +878,35 @@ static class InteractionChecks
                 var banner = FindButton(window, b => b.Command == main.Users.CopyErrorDetailsCommand && b.IsEffectivelyVisible);
                 Click(window, banner);
                 Expect(copied.Contains("Shown: Couldn't download the directory:") && copied.Contains("App: Tenantry"), "the banner's Copy Details copied the full report");
-                Tenantry.Core.Diagnostics.ErrorLog.Clear();
+
+                // A second failure: Dismiss takes one report off and the panel stays open on the other.
+                Friendly.Message(new InvalidOperationException("Second demo failure."));
                 Settle();
-                Expect(!errors.IsEffectivelyVisible, "clearing hides the button");
+                Click(window, errors);
+                Expect(panel.IsOpen && ErrorsViewModel.Current.Reports.Count == 2, $"two reports listed ({ErrorsViewModel.Current.Reports.Count})");
+                var dismiss = ((Control)panel.Content!).GetVisualDescendants().OfType<Button>()
+                    .First(b => b.DataContext is ErrorRow && b.Command == ErrorsViewModel.Current.DismissCommand);
+                Click(dismiss);
+                Settle();
+                Expect(panel.IsOpen && ErrorsViewModel.Current.Reports.Count == 1, $"Dismiss took one off and the panel stayed open ({ErrorsViewModel.Current.Reports.Count} left)");
+                panel.Hide();
+                Settle();
+
+                // The × beside the button clears the rest without opening anything.
+                var clear = FindButton(window, b => b.Command == ErrorsViewModel.Current.ClearCommand && b.Flyout is null && b.IsEffectivelyVisible);
+                Click(window, clear);
+                Settle();
+                Expect(!errors.IsEffectivelyVisible && ErrorsViewModel.Current.Reports.Count == 0, "the × cleared the list and hid the button");
+
+                // A failed check for changes clears itself once a check works again.
+                var checkFailed = new InvalidOperationException("Demo check failure.");
+                Friendly.Message(checkFailed);
+                Tenantry.Core.Diagnostics.ErrorLog.Tag(checkFailed, "sync");
+                Settle();
+                Expect(errors.IsEffectivelyVisible, "a failed check shows the button");
+                Tenantry.Core.Diagnostics.ErrorLog.Resolve("sync");
+                Settle();
+                Expect(!errors.IsEffectivelyVisible, "and it goes once checks work again");
             }
             finally
             {

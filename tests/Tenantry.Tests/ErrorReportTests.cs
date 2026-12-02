@@ -94,6 +94,30 @@ public class ErrorReportTests
     }
 
     [Fact]
+    public void A_failure_that_is_over_leaves_the_list_by_itself_and_one_can_be_dismissed()
+    {
+        var source = "test-source-" + Guid.NewGuid().ToString("N");
+        var checkFailed = new InvalidOperationException("A check for changes failed.");
+        var other = new InvalidOperationException("Something unrelated failed.");
+        var keptToo = new InvalidOperationException("Something else failed.");
+        var shown = Friendly.Message(checkFailed);
+        ErrorLog.Tag(checkFailed, source);
+        Friendly.Message(other);
+        Friendly.Message(keptToo);
+        Assert.Contains(ErrorLog.Recent, r => r.Error == checkFailed && r.Shown == shown);
+
+        // The check works again: its report goes; the others stay.
+        ErrorLog.Resolve(source);
+        Assert.DoesNotContain(ErrorLog.Recent, r => r.Error == checkFailed);
+        Assert.Contains(ErrorLog.Recent, r => r.Error == other);
+
+        // Dismiss takes one off, and only that one.
+        ErrorLog.Dismiss(ErrorLog.Recent.Single(r => r.Error == other));
+        Assert.DoesNotContain(ErrorLog.Recent, r => r.Error == other);
+        Assert.Contains(ErrorLog.Recent, r => r.Error == keptToo);
+    }
+
+    [Fact]
     public void The_same_failure_shown_twice_is_kept_once()
     {
         var e = new InvalidOperationException("Once only " + Guid.NewGuid());
