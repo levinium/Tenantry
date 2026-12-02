@@ -1172,6 +1172,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, ISync
 
     public void ShowDialog(Records.DialogViewModel dialog) => Dialog = dialog;
 
+    /// <summary>The Errors button and the sync line's See Details: this session's errors, in full, to copy.</summary>
+    [RelayCommand]
+    void OpenErrors() => ShowDialog(new Records.DialogViewModel("Errors This Session", TenantName, ErrorsViewModel.Current, Footnote: null) { Wide = true });
+
     /// <summary>Settings watches the sync while open; it lets go when its popup closes.</summary>
     partial void OnDialogChanged(Records.DialogViewModel? oldValue, Records.DialogViewModel? newValue)
     {

@@ -62,6 +62,11 @@
                    shorter step leaves space rather than shrinking the area (nothing jumps or is cut off). -->
               <TextBlock Classes="caption syncstep" Classes.busy="{Binding IsBusy}" TextWrapping="Wrap" VerticalAlignment="Top"
                          Text="{Binding SyncText}" />
+              <!-- A failed check: what went wrong, in full and copyable (it also clears itself once a check works). -->
+              <Button Classes="ghost" Padding="0,1" HorizontalAlignment="Left" IsVisible="{Binding HasSyncError}"
+                      Command="{Binding OpenErrorsCommand}" ToolTip.Tip="What went wrong, with a report to copy">
+                <TextBlock Classes="caption" Text="See Details" Foreground="{DynamicResource Accent}" />
+              </Button>
               <!-- While busy every row stays (empty where there's nothing to show), so nothing jumps. -->
               <Panel Height="3" Margin="0,3,0,1" IsVisible="{Binding IsBusy}">
                 <ProgressBar Classes="working" IsVisible="{Binding IsSyncing}" />
@@ -103,72 +108,12 @@
             <ic:FluentIcon Icon="Dismiss" FontSize="14" />
           </Button>
           <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                  ToolTip.Tip="Errors shown this session, with full details to copy">
+                  Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenErrorsCommand}"
+                  ToolTip.Tip="Errors shown this session, in full, with reports to copy">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <ic:FluentIcon Icon="ErrorCircle" FontSize="18" Foreground="{DynamicResource BadgeWarningFg}" />
               <TextBlock Text="{Binding ButtonText}" VerticalAlignment="Center" />
             </StackPanel>
-            <Button.Flyout>
-              <Flyout Placement="RightEdgeAlignedBottom">
-                <DockPanel Width="520" Margin="4">
-                  <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,12">
-                    <TextBlock Classes="h3" Text="Errors This Session" />
-                    <TextBlock Classes="caption" TextWrapping="Wrap"
-                               Text="Copy a report to send to whoever helps you. Each one says what Tenantry asked Microsoft, what came back and the request IDs Microsoft support looks up. A failed check for changes or list read leaves on its own once it works again." />
-                    <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource BadgeWarningFg}" Text="{x:Static vm:ErrorsViewModel.Caution}" />
-                  </StackPanel>
-                  <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
-                    <Button Classes="accent staysopen" Command="{Binding CopyAllCommand}">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
-                        <ic:FluentIcon Icon="Copy" FontSize="14" />
-                        <TextBlock Text="{Binding CopyAllLabel}" VerticalAlignment="Center" />
-                      </StackPanel>
-                    </Button>
-                    <Button Command="{Binding ClearCommand}" Content="Clear List" />
-                  </StackPanel>
-                  <ScrollViewer MaxHeight="420">
-                    <ItemsControl ItemsSource="{Binding Reports}">
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <StackPanel Spacing="10" />
-                        </ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ErrorRow">
-                          <Border Classes="card" Padding="12,10">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                              <StackPanel Spacing="3">
-                                <TextBlock Classes="caption" Text="{Binding When}" />
-                                <SelectableTextBlock Text="{Binding Shown}" TextWrapping="Wrap" />
-                                <TextBlock Classes="caption" Text="{Binding Summary}" TextWrapping="Wrap" />
-                              </StackPanel>
-                              <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Top">
-                                <Button Classes="staysopen" HorizontalAlignment="Stretch"
-                                        Command="{Binding $parent[ItemsControl].((vm:ErrorsViewModel)DataContext).CopyCommand}" CommandParameter="{Binding}"
-                                        ToolTip.Tip="Copy this error's full report">
-                                  <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <ic:FluentIcon Icon="Copy" FontSize="14" />
-                                    <TextBlock Text="{Binding CopyLabel}" VerticalAlignment="Center" />
-                                  </StackPanel>
-                                </Button>
-                                <Button Classes="staysopen" HorizontalAlignment="Stretch"
-                                        Command="{Binding $parent[ItemsControl].((vm:ErrorsViewModel)DataContext).DismissCommand}" CommandParameter="{Binding}"
-                                        ToolTip.Tip="Take this one off the list">
-                                  <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <ic:FluentIcon Icon="Dismiss" FontSize="14" />
-                                    <TextBlock Text="Dismiss" VerticalAlignment="Center" />
-                                  </StackPanel>
-                                </Button>
-                              </StackPanel>
-                            </Grid>
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </ScrollViewer>
-                </DockPanel>
-              </Flyout>
-            </Button.Flyout>
           </Button>
           </Grid>
           <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">

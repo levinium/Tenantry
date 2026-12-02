@@ -842,7 +842,7 @@ static class InteractionChecks
             window.Close();
         });
 
-        Check("Errors: a failure shows the Errors button, its report copies, and the list banner copies details", () =>
+        Check("Errors: a failure shows the Errors button, which opens a window with each report in full to copy or dismiss; the list banner copies details; failures that are over clear themselves", () =>
         {
             var (window, main, _) = OpenList();
             var copied = "";
@@ -852,51 +852,51 @@ static class InteractionChecks
             {
                 Tenantry.Core.Diagnostics.ErrorLog.Clear();
                 Settle();
-                var errors = FindButton(window, b => b.DataContext is ErrorsViewModel && b.Flyout is Flyout);
+                var errors = FindButton(window, b => b.Command == main.OpenErrorsCommand && b.DataContext is ErrorsViewModel);
                 Expect(!errors.IsEffectivelyVisible, "no Errors button before anything failed");
                 var shown = Friendly.Message(new InvalidOperationException("Demo failure for the check."));
                 main.Users.ShowLoadError($"Couldn't download the directory: {shown} Use Refresh (bottom left) to try again.");
                 Settle();
                 Expect(errors.IsEffectivelyVisible, $"the Errors button appeared ({ErrorsViewModel.Current.ButtonText})");
                 Click(window, errors);
-                var panel = (Flyout)errors.Flyout!;
-                Expect(panel.IsOpen, "the Errors panel opened");
-                Expect(ErrorsViewModel.Current.Reports.Count == 1, $"one report listed ({ErrorsViewModel.Current.Reports.Count})");
-                var rowCopy = ((Control)panel.Content!).GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.DataContext is ErrorRow);
-                Expect(rowCopy is not null, "the report has a Copy button");
-                Click(rowCopy!);
-                Expect(copied.Contains("Tenantry error report") && copied.Contains("Demo failure for the check."), "Copy put the report on the clipboard");
-                Expect(panel.IsOpen && ((ErrorRow)rowCopy!.DataContext!).CopyLabel == "Copied", "the panel stays open after Copy and the button says Copied");
-                var panelButtons = ((Control)panel.Content!).GetVisualDescendants().OfType<Button>().ToList();
-                var copyAll = panelButtons.FirstOrDefault(b => b.Command == ErrorsViewModel.Current.CopyAllCommand);
-                Expect(copyAll is not null, "Copy All is there: " + string.Join(", ", panelButtons.Select(b => $"{b.DataContext?.GetType().Name}/{b.Command?.GetType().Name}/{b.IsEffectivelyVisible}")));
-                Click(copyAll!);
-                Expect(copied.Contains("InvalidOperationException") && panel.IsOpen && ErrorsViewModel.Current.CopyAllLabel == "Copied", "Copy All copied the reports and says Copied");
-                panel.Hide();
                 Settle();
+                Expect(main.Dialog?.Content is ErrorsViewModel && main.Dialog.Wide, "the Errors window opened, full width");
+                Expect(ErrorsViewModel.Current.Reports.Count == 1, $"one report listed ({ErrorsViewModel.Current.Reports.Count})");
+                Button InWindow(Func<Button, bool> match) => window.GetVisualDescendants().OfType<Button>().First(b => match(b) && b.IsEffectivelyVisible);
+                var row = ErrorsViewModel.Current.Reports[0];
+                Click(window, InWindow(b => b.DataContext == row && b.Command == ErrorsViewModel.Current.CopyCommand));
+                Expect(copied.Contains("Tenantry error report") && copied.Contains("Demo failure for the check.") && row.CopyLabel == "Copied", "Copy put the report on the clipboard and says Copied");
+                Click(window, InWindow(b => b.DataContext == row && b.Command == row.ToggleDetailsCommand));
+                Settle();
+                var full = window.GetVisualDescendants().OfType<SelectableTextBlock>().FirstOrDefault(t => t.DataContext == row && t.Text == row.FullText);
+                Expect(row.ShowDetails && full is { IsEffectivelyVisible: true }, "Show Full Report shows the whole report as selectable text");
+                var tooWide = window.GetVisualDescendants().OfType<ScrollViewer>().Any(s => s.IsEffectivelyVisible && s.Extent.Width > s.Viewport.Width + 1 && s.Viewport.Width > 0
+                    && s.GetVisualDescendants().Any(d => d.DataContext == row));
+                Expect(!tooWide, "nothing in the Errors window scrolls sideways");
+                Click(window, InWindow(b => b.Command == ErrorsViewModel.Current.CopyAllCommand));
+                Expect(copied.Contains("InvalidOperationException") && ErrorsViewModel.Current.CopyAllLabel == "Copied", "Copy All copied the reports and says Copied");
+
+                // A second failure arrives while it's open: the open report stays open; Dismiss takes the new one off.
+                Friendly.Message(new InvalidOperationException("Second demo failure."));
+                Settle();
+                Expect(ErrorsViewModel.Current.Reports.Count == 2 && row.ShowDetails, "two reports, the first still open");
+                var second = ErrorsViewModel.Current.Reports.First(r => r != row);
+                Click(window, InWindow(b => b.DataContext == second && b.Command == ErrorsViewModel.Current.DismissCommand));
+                Settle();
+                Expect(ErrorsViewModel.Current.Reports.Count == 1 && main.Dialog?.Content is ErrorsViewModel, "Dismiss took one off and the window stayed open");
+                main.CloseDialog();
+                Settle();
+
                 copied = "";
                 var banner = FindButton(window, b => b.Command == main.Users.CopyErrorDetailsCommand && b.IsEffectivelyVisible);
                 Click(window, banner);
                 Expect(copied.Contains("Shown: Couldn't download the directory:") && copied.Contains("App: Tenantry"), "the banner's Copy Details copied the full report");
 
-                // A second failure: Dismiss takes one report off and the panel stays open on the other.
-                Friendly.Message(new InvalidOperationException("Second demo failure."));
-                Settle();
-                Click(window, errors);
-                Expect(panel.IsOpen && ErrorsViewModel.Current.Reports.Count == 2, $"two reports listed ({ErrorsViewModel.Current.Reports.Count})");
-                var dismiss = ((Control)panel.Content!).GetVisualDescendants().OfType<Button>()
-                    .First(b => b.DataContext is ErrorRow && b.Command == ErrorsViewModel.Current.DismissCommand);
-                Click(dismiss);
-                Settle();
-                Expect(panel.IsOpen && ErrorsViewModel.Current.Reports.Count == 1, $"Dismiss took one off and the panel stayed open ({ErrorsViewModel.Current.Reports.Count} left)");
-                panel.Hide();
-                Settle();
-
                 // The × beside the button clears the rest without opening anything.
-                var clear = FindButton(window, b => b.Command == ErrorsViewModel.Current.ClearCommand && b.Flyout is null && b.IsEffectivelyVisible);
+                var clear = FindButton(window, b => b.Command == ErrorsViewModel.Current.ClearCommand && b.IsEffectivelyVisible);
                 Click(window, clear);
                 Settle();
-                Expect(!errors.IsEffectivelyVisible && ErrorsViewModel.Current.Reports.Count == 0, "the × cleared the list and hid the button");
+                Expect(!errors.IsEffectivelyVisible && ErrorsViewModel.Current.Reports.Count == 0 && main.Dialog is null, "the × cleared the list and hid the button");
 
                 // A failed check for changes clears itself once a check works again.
                 var checkFailed = new InvalidOperationException("Demo check failure.");

@@ -39,9 +39,11 @@ public sealed partial class ErrorsViewModel : ObservableObject
     void Update()
     {
         CopyAllLabel = "Copy All";
+        // Rows already shown are kept (an open report stays open when another error arrives).
+        var existing = Reports.ToDictionary(r => r.Report);
         Reports.Clear();
         foreach (var report in ErrorLog.Recent)
-            Reports.Add(new ErrorRow(report));
+            Reports.Add(existing.GetValueOrDefault(report) ?? new ErrorRow(report));
         OnPropertyChanged(nameof(HasErrors));
         OnPropertyChanged(nameof(ButtonText));
     }
@@ -90,6 +92,19 @@ public sealed partial class ErrorRow(ErrorReport report) : ObservableObject
     public partial string CopyLabel { get; set; } = "Copy";
 
     public ErrorReport Report { get; } = report;
+
+    /// <summary>The whole report, shown under the message when opened (what Copy copies).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DetailsLabel))]
+    public partial bool ShowDetails { get; set; }
+
+    public string DetailsLabel => ShowDetails ? "Hide Full Report" : "Show Full Report";
+
+    public string FullText => Report.ToText();
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    void ToggleDetails() => ShowDetails = !ShowDetails;
+
     public string When => $"{Report.At:h:mm:ss tt}";
     public string Shown => Report.Shown;
 

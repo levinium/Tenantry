@@ -854,6 +854,10 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="10" />
   </Style>
+  <!-- Fluent caps pop-ups at 456 px, so a wider one scrolled sideways inside itself. -->
+  <Style Selector="FlyoutPresenter">
+    <Setter Property="MaxWidth" Value="900" />
+  </Style>
   <Style Selector="FlyoutPresenter.menu">
     <Setter Property="Padding" Value="6" />
   </Style>

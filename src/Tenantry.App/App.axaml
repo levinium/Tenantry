@@ -143,6 +143,9 @@
     <DataTemplate DataType="rec:GroupPeopleEditor">
       <views:GroupPeopleEditorView />
     </DataTemplate>
+    <DataTemplate DataType="vm:ErrorsViewModel">
+      <views:ErrorsView />
+    </DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel">
       <views:SettingsView />
     </DataTemplate>
