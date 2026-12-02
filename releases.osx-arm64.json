@@ -66,15 +66,6 @@
     {
       "PackageId": "Tenantry",
       "Version": "0.2.9",
-      "Type": "Full",
-      "FileName": "Tenantry-0.2.9-osx-arm64-full.nupkg",
-      "SHA1": "CA98302B62DE6E8F801B541F304FCE169D460484",
-      "SHA256": "6A69CC8EF1D5BF227DDD6CFD1E5C23C9A9C8DF4C09BC5505784ABC9A3D71E3DC",
-      "Size": 59737933
-    },
-    {
-      "PackageId": "Tenantry",
-      "Version": "0.2.9",
       "Type": "Delta",
       "FileName": "Tenantry-0.2.9-osx-arm64-delta.nupkg",
       "SHA1": "4365D3025269A5B443DF6AAC6571DD106FA943EF",
@@ -89,6 +80,33 @@
       "SHA1": "51FC884CEA90F523A073E962B157BC0D25C1AD3B",
       "SHA256": "4CB1A69DC3076A523C1043ECE2F770BB8EC4132700B81BF3A657E6580A4D0A81",
       "Size": 59734378
+    },
+    {
+      "PackageId": "Tenantry",
+      "Version": "0.2.10",
+      "Type": "Full",
+      "FileName": "Tenantry-0.2.10-osx-arm64-full.nupkg",
+      "SHA1": "049A5EB2E4257977490BED7429C5F0A535794782",
+      "SHA256": "1729AEA2515A7163F8CE9A5A7332292F43FFC19122EF8F597A343E6850541742",
+      "Size": 59742868
+    },
+    {
+      "PackageId": "Tenantry",
+      "Version": "0.2.10",
+      "Type": "Delta",
+      "FileName": "Tenantry-0.2.10-osx-arm64-delta.nupkg",
+      "SHA1": "CD8807E27621B86B77AA1C2CFC8AB1414A0910E1",
+      "SHA256": "063775879F756F26FB0DD5910BD9C1BB129565FE91804E61CA1D0C4B6FFBDE0E",
+      "Size": 1461001
+    },
+    {
+      "PackageId": "Tenantry",
+      "Version": "0.2.9",
+      "Type": "Full",
+      "FileName": "Tenantry-0.2.9-osx-arm64-full.nupkg",
+      "SHA1": "CA98302B62DE6E8F801B541F304FCE169D460484",
+      "SHA256": "6A69CC8EF1D5BF227DDD6CFD1E5C23C9A9C8DF4C09BC5505784ABC9A3D71E3DC",
+      "Size": 59737933
     }
   ]
 }
