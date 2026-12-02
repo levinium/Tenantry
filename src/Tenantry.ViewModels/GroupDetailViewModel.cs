@@ -55,7 +55,7 @@ public sealed class EmptyIndex : IDirectoryIndex
 /// people with access are edited in <see cref="People"/>: inline on the page, in a popup from
 /// the preview's Manage button.
 /// </summary>
-public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable
+public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable, IRefreshablePage
 {
     const int PreviewMembers = 12;
 
@@ -213,6 +213,11 @@ public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable
 
     /// <summary>Whether this page matches Microsoft 365: checked when the page opens (see MainViewModel).</summary>
     public RecordFreshness Freshness { get; } = new();
+
+    public bool Concerns(ChangeOp change) => PageSections.Names(change, Group.Id);
+
+    /// <summary>Owners and members come from the local copy (re-read with the group); the mail and lifecycle settings are read live.</summary>
+    public Task ReloadAsync(CancellationToken cancellationToken = default) => Settings?.ReloadAsync() ?? Task.CompletedTask;
 
     /// <summary>Shows the group as it is now (after changes are applied and read back).</summary>
     public void Update(GroupSummary group)

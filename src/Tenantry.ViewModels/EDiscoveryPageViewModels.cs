@@ -70,6 +70,8 @@ public sealed partial class EdCasePageViewModel : CardPageViewModel
 
     ChangeTarget Target => EdPlaces.CaseTarget(Case.Name);
 
+    protected override string ItemId => Target.Id;
+
     bool CanChange => _ctx.Editable && !Case.IsClosed;
 
     public override IReadOnlyList<HealthChip> Badges
@@ -348,6 +350,8 @@ public sealed partial class EdSearchPageViewModel : CardPageViewModel
     public override string Icon => "DocumentSearch";
 
     ChangeTarget Target => EdPlaces.SearchTarget(Search.Name);
+
+    protected override string ItemId => Target.Id;
 
     public override IReadOnlyList<HealthChip> Badges
     {

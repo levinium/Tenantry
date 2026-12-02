@@ -24,7 +24,7 @@ public sealed partial class PageButton(string text, string icon, string tip, Act
 /// buttons, then tabs of <see cref="AppSection"/> cards. The tabs are built again when Pending
 /// changes change, so rows show Adding, Removing or Changing with Undo.
 /// </summary>
-public abstract partial class CardPageViewModel : TabViewModel, IDisposable
+public abstract partial class CardPageViewModel : TabViewModel, IDisposable, IRefreshablePage
 {
     protected CardPageViewModel(ChangePipeline? pipeline)
     {
@@ -48,6 +48,21 @@ public abstract partial class CardPageViewModel : TabViewModel, IDisposable
     public IReadOnlyList<PageButton> OrderedButtons => [.. Buttons.OrderBy(b => b.IsAccent ? 0 : b.IsDanger ? 2 : 1)];
 
     public IReadOnlyList<RecordSection> Sections { get; protected init; } = [];
+
+    /// <summary>
+    /// The Refresh line. Refresh reads the area again (cases and searches, or retention); the page
+    /// follows that read (<c>Update</c>), which reads its tabs again too.
+    /// </summary>
+    public RecordFreshness Freshness { get; } = new();
+
+    /// <summary>A change to this page's object, or one putting something into it or taking it out.</summary>
+    public bool Concerns(ChangeOp change) => change is EdChange or RetentionChange && PageSections.Names(change, ItemId);
+
+    /// <summary>What the page's changes target (Purview names cases, searches and retention items by name).</summary>
+    protected abstract string ItemId { get; }
+
+    /// <summary>Nothing beyond the area's read: the page follows it.</summary>
+    public Task ReloadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     [ObservableProperty]
     public partial RecordSection? SelectedSection { get; set; }

@@ -168,8 +168,8 @@ public sealed partial class GroupMailEditor : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
-    Task Reload() => LoadAsync(again: true);
+    /// <summary>The page's Refresh: the mail settings are read again, if they were read.</summary>
+    public Task ReloadAsync() => _started ? LoadAsync(again: true) : Task.CompletedTask;
 
     // ---- Addresses ---------------------------------------------------------------------
 

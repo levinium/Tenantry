@@ -5,22 +5,28 @@
              x:Class="Tenantry.App.Views.FreshnessView"
              x:DataType="rec:RecordFreshness">
   <!-- "Checking Microsoft 365 for changes…" / "Up to date · checked 9:42 AM" / "Updated from Microsoft 365: Job title".
-       Muted on purpose: it informs, it never alarms. -->
-  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsVisible}" Background="Transparent" ToolTip.Tip="{Binding Tip}">
-    <Panel Width="12" Height="12" VerticalAlignment="Center">
-      <ic:FluentIcon Classes="spin" Icon="ArrowSync" FontSize="12" Foreground="{DynamicResource TextMuted}" IsVisible="{Binding IsChecking}">
-        <ic:FluentIcon.RenderTransform>
-          <RotateTransform />
-        </ic:FluentIcon.RenderTransform>
-      </ic:FluentIcon>
-      <ic:FluentIcon Icon="Checkmark" FontSize="12" Foreground="{DynamicResource TextMuted}" IsVisible="{Binding IsUpToDate}" />
-      <ic:FluentIcon Icon="Info" FontSize="12" Foreground="{DynamicResource TextMuted}" IsVisible="{Binding IsFailed}" />
-      <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" IsVisible="{Binding IsUpdated}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-    </Panel>
-    <TextBlock Classes="caption" Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-    <Button Classes="rowaction" Padding="3" Command="{Binding RefreshCommand}" IsVisible="{Binding IsSettled}" VerticalAlignment="Center"
-            ToolTip.Tip="Check Microsoft 365 for changes now">
-      <ic:FluentIcon Icon="ArrowClockwise" FontSize="12" />
+       Muted on purpose: it informs, it never alarms. Refresh is the page's one refresh: it reads
+       the record and every tab on the page again; it stays in place, disabled while a check runs. -->
+  <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsVisible}">
+    <Button Command="{Binding RefreshCommand}" Padding="10,4" VerticalAlignment="Center"
+            ToolTip.Tip="Read everything on this page from Microsoft 365 again">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <ic:FluentIcon Icon="ArrowSync" FontSize="14" />
+        <TextBlock Text="Refresh" />
+      </StackPanel>
     </Button>
+    <StackPanel Orientation="Horizontal" Spacing="6" Background="Transparent" ToolTip.Tip="{Binding Tip}" VerticalAlignment="Center">
+      <Panel Width="12" Height="12" VerticalAlignment="Center">
+        <ic:FluentIcon Classes="spin" Icon="ArrowSync" FontSize="12" Foreground="{DynamicResource TextMuted}" IsVisible="{Binding IsChecking}">
+          <ic:FluentIcon.RenderTransform>
+            <RotateTransform />
+          </ic:FluentIcon.RenderTransform>
+        </ic:FluentIcon>
+        <ic:FluentIcon Icon="Checkmark" FontSize="12" Foreground="{DynamicResource TextMuted}" IsVisible="{Binding IsUpToDate}" />
+        <ic:FluentIcon Icon="Info" FontSize="12" Foreground="{DynamicResource TextMuted}" IsVisible="{Binding IsFailed}" />
+        <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" IsVisible="{Binding IsUpdated}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Panel>
+      <TextBlock Classes="caption" Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+    </StackPanel>
   </StackPanel>
 </UserControl>

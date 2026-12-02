@@ -365,6 +365,16 @@ public sealed partial class GroupsAccessSection : RecordSection, IDisposable
             _ = LoadAsync();
     }
 
+    /// <summary>The page's Refresh: their mailbox's delegates are read again, if they were read.</summary>
+    public override Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        if (_delegates is null && DelegatesError is null)
+            return Task.CompletedTask;
+        _delegates = null;
+        Rebuild();
+        return LoadAsync(cancellationToken);
+    }
+
     public void Dispose()
     {
         if (_pipeline is not null)

@@ -263,8 +263,8 @@ public sealed partial class GraphChangeExecutor(GraphClient graph, IEntityStore 
     // ---- Groups ---------------------------------------------------------------------------------
 
     /// <summary>
-    /// Adds or removes a member or owner, then reads the group's list back from Graph (which
-    /// shows distribution lists too) into the local copy.
+    /// Adds or removes a member or owner, then reads the group's list back into the local copy:
+    /// a distribution list's members from Exchange, everything else from Graph.
     /// </summary>
     async Task<ApplyResult> SetMembershipAsync(SetGroupMembership change, CancellationToken cancellationToken)
     {
@@ -296,9 +296,16 @@ public sealed partial class GraphChangeExecutor(GraphClient graph, IEntityStore 
         {
             if (wait > TimeSpan.Zero)
                 await _delay(wait, cancellationToken);
-            var list = new JsonObject();
-            await foreach (var item in graph.GetAllAsync($"groups/{change.Group.Id}/{relation}?$select=id&$top=999", cancellationToken))
-                list[item.GetProperty("id").GetString()!] = TypeName(item);
+            // A list's members are read from Exchange, which made the change: Graph shows it minutes later.
+            var list = change.ExchangeManaged && change.Role == GroupRole.Member && exchange is not null
+                ? await ExchangeMembers.ReadAsync(exchange, change.Group.Address ?? change.Group.Id, cancellationToken)
+                : null;
+            if (list is null)
+            {
+                list = new JsonObject();
+                await foreach (var item in graph.GetAllAsync($"groups/{change.Group.Id}/{relation}?$select=id&$top=999", cancellationToken))
+                    list[item.GetProperty("id").GetString()!] = TypeName(item);
+            }
             var present = list.ContainsKey(change.Person.Id);
             store.Apply(DirectorySync.Groups, [new EntityChange(change.Group.Id, new JsonObject { ["id"] = change.Group.Id, [relation] = list }, OnlyIfExists: true)]);
             if (present == change.New)

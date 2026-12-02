@@ -123,9 +123,15 @@ public sealed partial class DirectorySync : IRecordRefresher
         }
         var properties = ToObject(group);
         // Members and owners as the delta sync keeps them: a map of id → type.
+        // A distribution list's members come from Exchange, which owns them: Graph shows a change minutes later.
+        var fromExchange = exchange is not null && ExchangeMembers.IsExchangeManaged(properties) && properties["mail"]?.GetValue<string>() is { Length: > 0 } address
+            ? ExchangeMembers.ReadAsync(exchange, address, cancellationToken)
+            : Task.FromResult<JsonObject?>(null);
         var members = ReadRelationAsync(groupId, "members", cancellationToken);
         var owners = ReadRelationAsync(groupId, "owners", cancellationToken);
-        properties["members"] = await members;
+        var exchangeMembers = await fromExchange;
+        var graphMembers = await members;
+        properties["members"] = exchangeMembers ?? graphMembers;
         properties["owners"] = await owners;
         store.Apply(Groups, [new EntityChange(groupId, properties)]);
     }

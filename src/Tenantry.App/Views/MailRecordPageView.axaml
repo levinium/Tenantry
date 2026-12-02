@@ -1,12 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ms="using:Tenantry.ViewModels.MailSecurity"
+             xmlns:views="using:Tenantry.App.Views"
              x:Class="Tenantry.App.Views.MailRecordPageView"
              x:DataType="ms:MailRecordPageViewModel">
   <!-- A quarantined message or a block/allow entry as its own page: its details and actions, with room to read. -->
   <ScrollViewer>
-    <Border Classes="card" Margin="8,12,8,24" MaxWidth="860" Padding="28,24" VerticalAlignment="Top">
-      <ContentControl Content="{Binding Content}" />
-    </Border>
+    <StackPanel Margin="8,12,8,24" MaxWidth="860" Spacing="10" VerticalAlignment="Top">
+      <views:FreshnessView DataContext="{Binding Freshness}" HorizontalAlignment="Left" />
+      <Border Classes="card" Padding="28,24">
+        <ContentControl Content="{Binding Content}" />
+      </Border>
+    </StackPanel>
   </ScrollViewer>
 </UserControl>

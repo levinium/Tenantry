@@ -13,7 +13,7 @@ namespace Tenantry.ViewModels;
 /// Manage row per tab, opening that tab in a popup). Edits from any tab go to the Pending
 /// changes tray and show here as pending until applied.
 /// </summary>
-public sealed partial class UserDetailViewModel : TabViewModel, IDisposable
+public sealed partial class UserDetailViewModel : TabViewModel, IDisposable, IRefreshablePage
 {
     readonly DateTimeOffset _now;
     readonly ChangePipeline? _pipeline;
@@ -305,6 +305,10 @@ public sealed partial class UserDetailViewModel : TabViewModel, IDisposable
 
     /// <summary>Whether this page matches Microsoft 365: checked when the page opens (see MainViewModel).</summary>
     public RecordFreshness Freshness { get; } = new();
+
+    public bool Concerns(Tenantry.Core.Changes.ChangeOp change) => PageSections.Names(change, User.Id);
+
+    public Task ReloadAsync(CancellationToken cancellationToken = default) => PageSections.ReloadAsync(Sections, cancellationToken);
 
     /// <summary>Shows the user as they are now (after changes are applied and read back).</summary>
     public void Update(UserSummary user)

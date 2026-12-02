@@ -16,7 +16,7 @@ namespace Tenantry.ViewModels;
 /// goes to Pending Changes first. A contact synced from on-premises AD is changed there, except
 /// for the cloud lists it's on.
 /// </summary>
-public sealed partial class ContactDetailViewModel : TabViewModel, IDisposable
+public sealed partial class ContactDetailViewModel : TabViewModel, IDisposable, IRefreshablePage
 {
     public const string SyncedReason = "Synced from on-premises Active Directory: change it there, and Entra Connect copies it up.";
 
@@ -267,6 +267,14 @@ public sealed partial class ContactDetailViewModel : TabViewModel, IDisposable
         if (row.Group is { } g)
             _openGroup(g);
     }
+
+    /// <summary>The Refresh line: a contact is read from Exchange with the rest of the local copy.</summary>
+    public RecordFreshness Freshness { get; } = new();
+
+    public bool Concerns(ChangeOp change) => PageSections.Names(change, Contact.Id);
+
+    /// <summary>Nothing on a contact's page is read live: it all comes from the local copy.</summary>
+    public Task ReloadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <summary>Shows the contact as it is now (after changes are applied and read back).</summary>
     public void Update(ContactSummary contact)

@@ -13,7 +13,7 @@ namespace Tenantry.ViewModels;
 /// for where and how long; add and remove) and its Permissions (what it allows; a custom role can be
 /// edited or deleted). Changes go to Pending changes; once applied the page shows the role as read again.
 /// </summary>
-public sealed partial class RoleDetailViewModel : TabViewModel, IDisposable
+public sealed partial class RoleDetailViewModel : TabViewModel, IDisposable, IRefreshablePage
 {
     readonly ChangePipeline? _pipeline;
 
@@ -53,6 +53,22 @@ public sealed partial class RoleDetailViewModel : TabViewModel, IDisposable
     public string? Me { get; init; }
 
     public RoleSettingsSection Settings { get; }
+
+    /// <summary>The Refresh line: assignments and permissions come from the area's read of the roles; Settings is read live.</summary>
+    public RecordFreshness Freshness { get; } = new();
+
+    /// <summary>An assignment to this role, a change to it as a custom role, or to its PIM settings.</summary>
+    public bool Concerns(ChangeOp change) => change switch
+    {
+        AddRoleAssignment a => a.RoleId == Role.Role.Id,
+        RemoveRoleAssignment r => r.RoleId == Role.Role.Id,
+        ExtendRoleAssignment e => e.RoleId == Role.Role.Id,
+        CustomRoleChange c => c.Role.Id == Role.Role.Id,
+        SetRolePolicyRule p => p.Role.Id == Role.Role.Id,
+        _ => false,
+    };
+
+    public Task ReloadAsync(CancellationToken cancellationToken = default) => Settings.ReloadAsync(cancellationToken);
 
     public bool CanEdit { get; }
     public string EditReason { get; }

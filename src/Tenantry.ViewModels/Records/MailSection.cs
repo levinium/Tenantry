@@ -60,7 +60,6 @@ public sealed partial class MailSection : RecordSection, IDisposable
         if (_pipeline is not null)
         {
             _pipeline.Changed += OnPendingChanged;
-            _pipeline.Applied += OnApplied;
         }
     }
 
@@ -581,7 +580,6 @@ public sealed partial class MailSection : RecordSection, IDisposable
         if (_pipeline is not null)
         {
             _pipeline.Changed -= OnPendingChanged;
-            _pipeline.Applied -= OnApplied;
         }
     }
 }

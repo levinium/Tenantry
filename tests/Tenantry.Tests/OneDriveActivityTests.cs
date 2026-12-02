@@ -226,8 +226,8 @@ public sealed class OneDriveActivityTests
         Assert.Equal("Request-SPOPersonalSite -UserEmails \"zz-tenantry-test-bo@contoso.example\"", tab.SetUpCommandText);
 
         records.Drive = new OneDriveInfo("https://contoso-my.sharepoint.com/personal/bo", "site-2", 0, 1L << 40, 0, "normal", null);
-        tab.CheckAgainCommand.Execute(null);
-        await Task.Yield();
+        // The page's Refresh reads the tab again.
+        await page.ReloadAsync(Ct);
         Assert.True(tab.HasDrive);
 
         var (unlicensedPage, _, _) = Page(Ada);

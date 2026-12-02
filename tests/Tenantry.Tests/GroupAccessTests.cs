@@ -74,10 +74,56 @@ public sealed class GroupAccessTests
         Assert.Equal("Remove-DistributionGroupMember", exchange.Calls[0].Cmdlet);
         Assert.Contains("\"Member\":\"zz-tenantry-test-ada@contoso.example\"", exchange.Calls[0].Parameters);
         Assert.Contains("\"Confirm\":false", exchange.Calls[0].Parameters);
-        Assert.Equal("Set-DistributionGroup", exchange.Calls[1].Cmdlet);
-        Assert.Contains("\"ManagedBy\":{\"@odata.type\":\"#Exchange.GenericHashTable\",\"Add\":[\"zz-tenantry-test-bo@contoso.example\"]}", exchange.Calls[1].Parameters);
+        Assert.Equal("Get-DistributionGroupMember", exchange.Calls[1].Cmdlet);
+        var owners = exchange.Calls.Single(c => c.Cmdlet == "Set-DistributionGroup");
+        Assert.Contains("\"ManagedBy\":{\"@odata.type\":\"#Exchange.GenericHashTable\",\"Add\":[\"zz-tenantry-test-bo@contoso.example\"]}", owners.Parameters);
         Assert.DoesNotContain(http.Requests, r => r.Method != HttpMethod.Get);
     }
+
+    [Fact]
+    public async Task A_lists_new_member_is_read_back_from_exchange_while_graph_still_lags()
+    {
+        // Graph hasn't caught up (no members yet); Exchange already has Ada.
+        var http = new FakeHttp().On(HttpMethod.Get, "/groups/dl1/members?$select=id", """{"value":[]}""");
+        var exchange = new FakeCmdlets((cmdlet, _) => cmdlet == "Get-DistributionGroupMember"
+            ? """[{"ExternalDirectoryObjectId":"u1","RecipientType":"UserMailbox"},{"ExternalDirectoryObjectId":"c1","RecipientType":"MailContact"},{"ExternalDirectoryObjectId":"","RecipientType":"MailUser"}]"""
+            : "[]");
+        var store = StoreWithGroup("dl1");
+
+        var result = await Executor(http, store, exchange).ApplyAsync(new SetGroupMembership(List, Ada, "user", GroupRole.Member, true, false, true), Ct);
+
+        Assert.Equal(ChangeOutcome.Applied, result.Outcome);
+        Assert.Contains("\"Identity\":\"zz-tenantry-test-list@contoso.example\"", exchange.Calls.Single(c => c.Cmdlet == "Get-DistributionGroupMember").Parameters);
+        var members = JsonNode.Parse(store.Get(DirectorySync.Groups, "dl1")!)!["members"]!.AsObject();
+        Assert.Equal(["u1:user", "c1:orgContact"], members.Select(m => $"{m.Key}:{m.Value}"));
+        Assert.DoesNotContain(http.Requests, r => r.PathAndQuery.Contains("/members", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Refreshing_a_list_reads_its_members_from_exchange()
+    {
+        var http = new FakeHttp()
+            .On(HttpMethod.Get, "/groups/dl1?", """{"id":"dl1","displayName":"Test","mail":"zz-tenantry-test-list@contoso.example","mailEnabled":true,"securityEnabled":false,"groupTypes":[]}""")
+            .On(HttpMethod.Get, "/groups/dl1/members?$select=id", """{"value":[]}""")
+            .On(HttpMethod.Get, "/groups/dl1/owners?$select=id", """{"value":[]}""");
+        var exchange = new FakeCmdlets((cmdlet, _) => cmdlet == "Get-DistributionGroupMember"
+            ? """[{"ExternalDirectoryObjectId":"u1","RecipientType":"UserMailbox"},{"ExternalDirectoryObjectId":"g9","RecipientType":"MailUniversalSecurityGroup"}]"""
+            : "[]");
+        var store = StoreWithGroup("dl1");
+        var sync = new DirectorySync(new GraphClient(http.Client(), new FakeTokens(), delay: NoDelay.Instance), store, exchange);
+
+        await sync.RefreshGroupAsync("dl1", Ct);
+
+        var members = JsonNode.Parse(store.Get(DirectorySync.Groups, "dl1")!)!["members"]!.AsObject();
+        Assert.Equal(["u1:user", "g9:group"], members.Select(m => $"{m.Key}:{m.Value}"));
+    }
+
+    [Theory]
+    [InlineData("""{"mailEnabled":true,"groupTypes":[]}""", true)]
+    [InlineData("""{"mailEnabled":true,"groupTypes":["Unified"]}""", false)]
+    [InlineData("""{"mailEnabled":false,"groupTypes":[]}""", false)]
+    public void Only_mail_enabled_groups_that_are_not_microsoft_365_groups_are_exchanges(string group, bool expected) =>
+        Assert.Equal(expected, ExchangeMembers.IsExchangeManaged(JsonNode.Parse(group)));
 
     [Fact]
     public async Task Full_access_is_granted_then_read_back_into_the_local_copy()

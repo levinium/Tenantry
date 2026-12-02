@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:views="using:Tenantry.App.Views"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Tenantry.ViewModels"
              xmlns:rec="using:Tenantry.ViewModels.Records"
@@ -18,6 +19,8 @@
             <TextBlock Classes="h1" Text="{Binding Title}" TextWrapping="Wrap" />
             <c:Badge Text="{Binding StateText}" Kind="{Binding StateKind}" HorizontalAlignment="Left" />
             <TextBlock Classes="caption" Text="{Binding Dates}" />
+            <views:FreshnessView DataContext="{Binding Freshness}" HorizontalAlignment="Left" Margin="0,2,0,0" />
+
             <TextBlock Classes="caption pendingtext" Text="{Binding PendingText}" IsVisible="{Binding HasPending}" TextWrapping="Wrap" />
           </StackPanel>
           <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Top">

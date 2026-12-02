@@ -16,7 +16,7 @@ namespace Tenantry.ViewModels;
 /// live once, when a tab that needs them is first shown. Every change goes to Pending changes; rows
 /// waiting there show Adding or Removing with Undo.
 /// </summary>
-public abstract partial class AppPageViewModel : TabViewModel, IDisposable
+public abstract partial class AppPageViewModel : TabViewModel, IDisposable, IRefreshablePage
 {
     protected AppPageViewModel(IAppRecords? records, IDirectoryIndex? index, Action<UserSummary>? openUser, Func<DateTimeOffset> now,
         ChangePipeline? pipeline, Availability? canEdit)
@@ -72,6 +72,17 @@ public abstract partial class AppPageViewModel : TabViewModel, IDisposable
     public abstract ChangeTarget Target { get; }
 
     public IReadOnlyList<RecordSection> Sections { get; protected init; } = [];
+
+    /// <summary>
+    /// The Refresh line. Refresh reads the apps again; the page follows that read (<c>Update</c>),
+    /// which reads its tabs again too.
+    /// </summary>
+    public Records.RecordFreshness Freshness { get; } = new();
+
+    public bool Concerns(ChangeOp change) => PageSections.Names(change, Target.Id);
+
+    /// <summary>What the apps' read doesn't bring: nothing, unless the page reads more (an enterprise app's last sign-in).</summary>
+    public virtual Task ReloadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     [ObservableProperty]
     public partial RecordSection? SelectedSection { get; set; }
@@ -627,6 +638,13 @@ public sealed partial class EnterpriseAppPageViewModel : AppPageViewModel
             var waiting = Pending.OfType<SetEnterpriseAppSetting>().FirstOrDefault(s => s.Setting == setting);
             toggle.Show(waiting?.New ?? value, waiting is not null);
         }
+    }
+
+    /// <summary>The last sign-in comes from a report, not the apps' read: it's read again.</summary>
+    public override Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        _lastSignInRead = false;
+        return ReadLastSignInAsync();
     }
 
     async Task ReadLastSignInAsync()

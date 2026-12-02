@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:views="using:Tenantry.App.Views"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Tenantry.ViewModels"
              xmlns:rec="using:Tenantry.ViewModels.Records"
@@ -17,6 +18,8 @@
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
           <TextBlock Classes="h1" Text="{Binding Device.Name}" TextWrapping="Wrap" />
           <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+          <views:FreshnessView DataContext="{Binding Freshness}" HorizontalAlignment="Left" Margin="0,2,0,0" />
+
           <WrapPanel ItemSpacing="8" LineSpacing="6" Margin="0,4,0,0">
             <c:Badge Text="{Binding JoinType}" Kind="Neutral" />
             <c:Badge Text="{Binding ManagedText}" Kind="{Binding ManagedKind}" />

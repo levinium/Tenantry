@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:views="using:Tenantry.App.Views"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Tenantry.ViewModels"
              xmlns:rec="using:Tenantry.ViewModels.Records"
@@ -19,6 +20,8 @@
           <Button Classes="link" Command="{Binding OpenSiteCommand}" HorizontalAlignment="Left" ToolTip.Tip="Open it in the browser">
             <TextBlock Text="{Binding Url}" TextWrapping="Wrap" />
           </Button>
+          <views:FreshnessView DataContext="{Binding $parent[UserControl].((vm:SiteDetailViewModel)DataContext).Freshness}" HorizontalAlignment="Left" Margin="0,2,0,0" />
+
           <WrapPanel ItemSpacing="8" LineSpacing="6" Margin="0,4,0,0">
             <c:Badge Text="{Binding KindText}" Kind="Neutral" />
             <c:Badge Text="Team" Kind="Info" IsVisible="{Binding IsTeam}" ToolTip.Tip="Connected to Microsoft Teams" />

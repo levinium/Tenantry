@@ -535,6 +535,16 @@ public sealed partial class DevicesSection : RecordSection, IDisposable
 
     public override void RecordChanged(UserSummary user) => _user = user;
 
+    /// <summary>The page's Refresh: their devices and apps are read again, if they were read.</summary>
+    public override Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_loaded && LoadError is null && !_appsLoaded)
+            return Task.CompletedTask;
+        _loaded = false;
+        _appsLoaded = false;
+        return LoadAsync(cancellationToken);
+    }
+
     void OnApplied(object? sender, IReadOnlyList<ChangeOp> applied)
     {
         if (!applied.Any(c => Devices.Any(d => c.Target.Id == d.Device.ObjectId || c.Target.Id == d.Device.ManagedId)))

@@ -29,6 +29,13 @@ public abstract partial class RecordSection : ObservableObject
     public virtual Task LoadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <summary>
+    /// The page's Refresh (or changes to the record were applied): reads everything it shows again
+    /// if it has been shown; a section not opened yet reads when it is. Sections that only show the
+    /// local copy have nothing to read.
+    /// </summary>
+    public virtual Task ReloadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <summary>
     /// The record changed (changes were applied and read back): sections that read live details
     /// read them again if they had already. The tabs themselves stay put.
     /// </summary>

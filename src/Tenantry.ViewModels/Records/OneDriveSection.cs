@@ -53,7 +53,6 @@ public sealed partial class OneDriveSection : RecordSection, IDisposable
         if (_pipeline is not null)
         {
             _pipeline.Changed += OnPendingChanged;
-            _pipeline.Applied += OnApplied;
         }
     }
 
@@ -124,12 +123,15 @@ public sealed partial class OneDriveSection : RecordSection, IDisposable
 
     public override void RecordChanged(UserSummary user) => _user = user;
 
-    void Reload()
+    Task ReadAgainAsync(CancellationToken cancellationToken = default)
     {
         _loaded = false;
         _admins = null;
-        _ = LoadAsync();
+        return LoadAsync(cancellationToken);
     }
+
+    public override Task ReloadAsync(CancellationToken cancellationToken = default) =>
+        _loaded || LoadError is not null ? ReadAgainAsync(cancellationToken) : Task.CompletedTask;
 
     // ---- Storage ----------------------------------------------------------------------------
 
@@ -196,7 +198,7 @@ public sealed partial class OneDriveSection : RecordSection, IDisposable
     // SharePoint refuses "set up a OneDrive" from any app but Microsoft's own tools (see
     // SharePointAdmin), so the tab hands over the PowerShell command instead.
     public string NotSetUpText => HasLicense
-        ? "Microsoft 365 creates a OneDrive the first time they open it. To set it up sooner (for example so a manager can have their files), run this in SharePoint Online PowerShell; SharePoint only accepts this from Microsoft's own tools. It's ready within a few minutes."
+        ? "Microsoft 365 creates a OneDrive the first time they open it. To set it up sooner (for example so a manager can have their files), run this in SharePoint Online PowerShell; SharePoint only accepts this from Microsoft's own tools. It's ready within a few minutes: then Refresh at the top of the page shows it."
         : "They have no license, and a OneDrive needs one that includes it.";
 
     public string SetUpCommandText => $"Request-SPOPersonalSite -UserEmails \"{_user.UserPrincipalName}\"";
@@ -211,8 +213,6 @@ public sealed partial class OneDriveSection : RecordSection, IDisposable
         CommandCopied = true;
     }
 
-    [RelayCommand]
-    void CheckAgain() => Reload();
 
     // ---- Who can open it --------------------------------------------------------------------
 
@@ -318,18 +318,11 @@ public sealed partial class OneDriveSection : RecordSection, IDisposable
 
     void OnPendingChanged(object? sender, EventArgs e) => RebuildAccess();
 
-    void OnApplied(object? sender, IReadOnlyList<ChangeOp> applied)
-    {
-        if (applied.Any(c => c.Target.Id == _user.Id && c is SetOneDriveAccess))
-            Reload();
-    }
-
     public void Dispose()
     {
         if (_pipeline is not null)
         {
             _pipeline.Changed -= OnPendingChanged;
-            _pipeline.Applied -= OnApplied;
         }
     }
 }

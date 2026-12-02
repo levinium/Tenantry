@@ -250,18 +250,18 @@ public sealed partial class MailSection
         }
     }
 
-    /// <summary>After changes to this mailbox apply: everything shown is read again.</summary>
-    void OnApplied(object? sender, IReadOnlyList<ChangeOp> applied)
+    /// <summary>The page's Refresh (and after changes to this mailbox apply): the mailbox and the page of it on screen are read again, if they were read.</summary>
+    public override Task ReloadAsync(CancellationToken cancellationToken = default) =>
+        _data is null && LoadError is null ? Task.CompletedTask : ReadEverythingAgainAsync(cancellationToken);
+
+    Task ReadEverythingAgainAsync(CancellationToken cancellationToken = default)
     {
-        if (!applied.Any(c => c.Target.Id == _user.Id))
-            return;
         _rules = null;
         _sharing = null;
         _devices = null;
         _deleted = null;
         _data = null;
-        _ = LoadAsync();
-        _ = LoadPageAsync(SelectedPage);
+        return Task.WhenAll(LoadAsync(cancellationToken), LoadPageAsync(SelectedPage));
     }
 
     /// <summary>Reads one page's data once (unless <paramref name="again"/>), reporting progress and errors on that page.</summary>

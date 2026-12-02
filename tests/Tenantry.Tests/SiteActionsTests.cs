@@ -235,9 +235,11 @@ public sealed class SiteActionsTests
         Assert.IsType<SetSiteAdmin>(Assert.Single(pipeline.Pending));
         Assert.Null(permissions.NoteActionText);
 
+        var change = pipeline.Pending.Single();
         await pipeline.ApplyAsync(cancellationToken: Ct);
-        for (var i = 0; i < 50 && (permissions.IsLoading || permissions.Groups.Count == 0); i++)
-            await Task.Delay(10, Ct);
+        // The app reloads every open page an applied change concerns (FreshRecordTests).
+        Assert.True(page.Concerns(change));
+        await page.ReloadAsync(Ct);
         Assert.Null(permissions.Note);
         Assert.NotEmpty(permissions.Groups);
     }

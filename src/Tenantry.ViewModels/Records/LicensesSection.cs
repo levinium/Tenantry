@@ -233,6 +233,14 @@ public sealed partial class LicensesSection : RecordSection, IDisposable
         _ = LoadAsync();
     }
 
+    public override Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        if (_data is null && LoadError is null)
+            return Task.CompletedTask;
+        _data = null;
+        return LoadAsync(cancellationToken);
+    }
+
     void OnPendingChanged(object? sender, EventArgs e)
     {
         if (_data is not null)

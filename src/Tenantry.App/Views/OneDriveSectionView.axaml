@@ -40,7 +40,6 @@
                 <TextBlock Text="Copied" IsVisible="{Binding CommandCopied}" />
               </StackPanel>
             </Button>
-            <Button Content="Check Again" Command="{Binding CheckAgainCommand}" ToolTip.Tip="Look for their OneDrive again" />
           </WrapPanel>
         </StackPanel>
       </StackPanel>

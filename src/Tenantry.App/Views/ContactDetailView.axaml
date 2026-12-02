@@ -49,6 +49,8 @@
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
             <TextBlock Classes="h1" Text="{Binding Contact.DisplayName}" TextWrapping="Wrap" />
             <SelectableTextBlock Classes="muted" Text="{Binding Email}" />
+            <views:FreshnessView DataContext="{Binding Freshness}" HorizontalAlignment="Left" Margin="0,2,0,0" />
+
             <TextBlock Classes="muted" Text="{Binding WorkText}" IsVisible="{Binding HasWorkText}" />
             <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,6,0,0">
               <c:Badge Text="Contact" Kind="Neutral" />

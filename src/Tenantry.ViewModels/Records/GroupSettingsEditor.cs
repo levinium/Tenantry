@@ -262,6 +262,9 @@ public sealed partial class GroupSettingsEditor : ObservableObject, IDisposable
         Refresh();
     }
 
+    /// <summary>The page's Refresh (or changes to the group applied): what's read live from Exchange and Entra is read again.</summary>
+    public Task ReloadAsync() => Task.WhenAll(Mail?.ReloadAsync() ?? Task.CompletedTask, Lifecycle?.ReloadAsync() ?? Task.CompletedTask);
+
     void OnPendingChanged(object? sender, EventArgs e)
     {
         foreach (var field in Details.SelectMany(g => g.Fields))

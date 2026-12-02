@@ -28,15 +28,9 @@
   </UserControl.DataTemplates>
 
   <StackPanel Spacing="12">
-    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
       <ic:FluentIcon Icon="CalendarClock" FontSize="20" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
       <TextBlock Grid.Column="1" Classes="h3" Text="Lifecycle and Licenses" VerticalAlignment="Center" />
-      <Button Grid.Column="2" Command="{Binding ReloadCommand}" ToolTip.Tip="Read these again">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <ic:FluentIcon Icon="ArrowSync" FontSize="14" />
-          <TextBlock Text="Refresh" />
-        </StackPanel>
-      </Button>
     </Grid>
     <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsLoading}">
       <Panel Width="18" Height="18" VerticalAlignment="Center">

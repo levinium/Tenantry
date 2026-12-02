@@ -358,6 +358,9 @@ public sealed partial class MailSecurityViewModel : TabViewModel
     async Task<IReadOnlyList<MailFlowRule>> LoadRulesAsync(CancellationToken cancellationToken)
     {
         _rules = _records is null ? [] : await _records.GetRulesAsync(cancellationToken);
+        // An open Reorder Rules page shows the order as just read.
+        foreach (var page in OpenPages("ruleorder"))
+            page.Show(new RuleOrderViewModel(_rules, _pipeline, _canEdit));
         if (!_rulesLoaded)
         {
             _rulesLoaded = true;
@@ -381,7 +384,8 @@ public sealed partial class MailSecurityViewModel : TabViewModel
     [RelayCommand(CanExecute = nameof(CanReorder))]
     void ReorderRules() =>
         _tabs!.OpenTab(t => t is MailRecordPageViewModel p && p.Key == "ruleorder",
-            () => new MailRecordPageViewModel("ruleorder", "Reorder Mail Flow Rules", new RuleOrderViewModel(_rules, _pipeline, _canEdit)));
+            () => Follow(new MailRecordPageViewModel("ruleorder", "Reorder Mail Flow Rules", new RuleOrderViewModel(_rules, _pipeline, _canEdit),
+                c => c is RuleChange or Tenantry.Core.Changes.ReorderRules, RefreshRules)));
 
     [RelayCommand]
     Task RefreshRules() => Rules.ReloadAsync(busyText: "Reading the mail flow rules…");
@@ -413,16 +417,36 @@ public sealed partial class MailSecurityViewModel : TabViewModel
     {
         var key = "quarantine:" + message.Identity;
         _tabs?.OpenTab(t => t is MailRecordPageViewModel p && p.Key == key,
-            () => new MailRecordPageViewModel(key, $"Quarantine: {message.Subject}", new QuarantinePreviewViewModel(message, _records, _pipeline, _canEdit, () => _entries)));
+            () => Follow(new MailRecordPageViewModel(key, $"Quarantine: {message.Subject}", QuarantinePage(message),
+                c => c is QuarantineChange q && q.Message.Id == message.Identity, RefreshQuarantine)));
     }
+
+    QuarantinePreviewViewModel QuarantinePage(QuarantinedMessage message) => new(message, _records, _pipeline, _canEdit, () => _entries);
 
     /// <summary>Opens a block or allow entry as its own page, or switches to it.</summary>
     public void OpenEntry(ListEntry entry)
     {
         var key = "entry:" + entry.Identity;
         _tabs?.OpenTab(t => t is MailRecordPageViewModel p && p.Key == key,
-            () => new MailRecordPageViewModel(key, $"{(entry.Block ? "Blocked" : "Allowed")}: {entry.Value}", new ListEntryPreviewViewModel(entry, _pipeline, _canEdit)));
+            () => Follow(new MailRecordPageViewModel(key, $"{(entry.Block ? "Blocked" : "Allowed")}: {entry.Value}", new ListEntryPreviewViewModel(entry, _pipeline, _canEdit),
+                c => c is ListEntryChange e && e.Entry.Id == ListEntryChange.TargetFor(entry.Kind, entry.Value).Id, RefreshEntries)));
     }
+
+    // ---- Open item pages ------------------------------------------------------------------------
+
+    /// <summary>Item pages open now, so each list read shows them again.</summary>
+    readonly List<MailRecordPageViewModel> _pages = [];
+
+    MailRecordPageViewModel Follow(MailRecordPageViewModel page)
+    {
+        _pages.Add(page);
+        page.Closed += (_, _) => _pages.Remove(page);
+        return page;
+    }
+
+    /// <summary>The open pages whose key is <paramref name="key"/>, or starts with it followed by a colon.</summary>
+    MailRecordPageViewModel[] OpenPages(string key) =>
+        [.. _pages.Where(p => p.Key == key || p.Key.StartsWith(key + ":", StringComparison.Ordinal))];
 
     /// <summary>A rule's page needs somewhere to open and somewhere to read it from.</summary>
     public bool CanOpenRulePage => _tabs is not null && _records is not null;
@@ -440,8 +464,19 @@ public sealed partial class MailSecurityViewModel : TabViewModel
 
     IReadOnlyList<ListEntry> _entries = [];
 
-    async Task<IReadOnlyList<ListEntry>> LoadEntriesAsync(CancellationToken cancellationToken) =>
+    async Task<IReadOnlyList<ListEntry>> LoadEntriesAsync(CancellationToken cancellationToken)
+    {
         _entries = _records is null ? [] : await _records.GetListEntriesAsync(cancellationToken);
+        // Open entry pages show the entry as just read; an entry that's gone was removed, so its page closes.
+        foreach (var page in OpenPages("entry"))
+        {
+            if (_entries.FirstOrDefault(e => "entry:" + e.Identity == page.Key) is { } entry)
+                page.Show(new ListEntryPreviewViewModel(entry, _pipeline, _canEdit));
+            else
+                _tabs?.CloseTab(page);
+        }
+        return _entries;
+    }
 
     [RelayCommand]
     Task RefreshEntries() => Entries.ReloadAsync(busyText: "Reading the block and allow lists…");
@@ -467,6 +502,11 @@ public sealed partial class MailSecurityViewModel : TabViewModel
     async Task<IReadOnlyList<QuarantinedMessage>> LoadQuarantineAsync(CancellationToken cancellationToken)
     {
         IReadOnlyList<QuarantinedMessage> messages = _records is null ? [] : await _records.GetQuarantineAsync(QuarantineRange.Days, cancellationToken);
+        // Open message pages show the message as just read. One not in this read stays as it was:
+        // it may only be outside the range chosen.
+        foreach (var page in OpenPages("quarantine"))
+            if (messages.FirstOrDefault(m => "quarantine:" + m.Identity == page.Key) is { } message)
+                page.Show(QuarantinePage(message));
         QuarantineNote = messages.Count >= QuarantinedMessage.MaxRead
             ? $"Showing the newest {QuarantinedMessage.MaxRead:N0} messages: choose a shorter range to see the rest."
             : null;

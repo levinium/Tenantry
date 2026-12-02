@@ -112,6 +112,15 @@ public sealed partial class ActivitySection : RecordSection, IDisposable
 
     public override void RecordChanged(UserSummary user) => _user = user;
 
+    /// <summary>The page's Refresh: Tenantry's changes, Microsoft's audit log and app activity are read again, if they were read.</summary>
+    public override Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_loaded)
+            return Task.CompletedTask;
+        _loaded = false;
+        return LoadAsync(cancellationToken);
+    }
+
     // ---- Changes in Tenantry ----------------------------------------------------------------
 
     public ObservableCollection<TenantryChangeRow> Changes { get; } = [];

@@ -393,18 +393,24 @@ public sealed partial class SecuritySection : RecordSection, IDisposable
 
     void OnApplied(object? sender, IReadOnlyList<ChangeOp> applied)
     {
-        if (!applied.Any(c => c.Target.Id == _user.Id))
-            return;
+        // The page reads this tab again at once (ReloadAsync). Microsoft's list of sign-in methods lags a
+        // new or removed one by up to half a minute (seen live): read it once more when that's had time to catch up.
+        if (_shown && applied.Any(c => c.Target.Id == _user.Id && c is AddPhoneMethod or UpdatePhoneMethod or SetEmailMethod or CreateTemporaryAccessPass or RemoveAuthMethod))
+            _ = ReadMethodsAgainAsync();
+    }
+
+    /// <summary>The page's Refresh: everything on this tab is read again; the page on screen now, the others when opened.</summary>
+    public override Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_shown)
+            return Task.CompletedTask;
         _methods = null;
         _risk = null;
         _roles = null;
         _consents = null;
-        if (_shown)
-            _ = LoadPageAsync(SelectedPage);
-        // Microsoft's list of sign-in methods lags a new or removed one by up to half a minute
-        // (seen live): read it once more when that's had time to catch up.
-        if (_shown && applied.Any(c => c.Target.Id == _user.Id && c is AddPhoneMethod or UpdatePhoneMethod or SetEmailMethod or CreateTemporaryAccessPass or RemoveAuthMethod))
-            _ = ReadMethodsAgainAsync();
+        _signIns = null;
+        _policies = null;
+        return LoadPageAsync(SelectedPage);
     }
 
     /// <summary>How long after a sign-in-method change the list is read again.</summary>

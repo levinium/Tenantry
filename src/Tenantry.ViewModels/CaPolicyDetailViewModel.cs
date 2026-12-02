@@ -25,7 +25,7 @@ public sealed record CaStateChoice(string State, string Label, string Detail)
 /// switch (On, Report-Only, Off) and Delete, and the JSON Entra keeps for it. Changes go to Pending
 /// changes; once applied the page shows the policy as read again.
 /// </summary>
-public sealed partial class CaPolicyDetailViewModel : TabViewModel, IDisposable
+public sealed partial class CaPolicyDetailViewModel : TabViewModel, IDisposable, IRefreshablePage
 {
     readonly ChangePipeline? _pipeline;
     readonly Action<CaPolicy>? _edit;
@@ -45,6 +45,14 @@ public sealed partial class CaPolicyDetailViewModel : TabViewModel, IDisposable
     }
 
     public CaPolicyRow Row { get; private set; }
+
+    /// <summary>The Refresh line: the policy comes from the area's read of Conditional Access.</summary>
+    public RecordFreshness Freshness { get; } = new();
+
+    public bool Concerns(ChangeOp change) => change is CaPolicyChange p && p.Policy.Id == Policy.Id;
+
+    /// <summary>Nothing on the page reads live: Refresh reads Conditional Access again and the page follows it.</summary>
+    public Task ReloadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     public CaPolicy Policy => Row.Policy;
 
     public bool CanEdit { get; }

@@ -17,6 +17,8 @@
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
           <TextBlock Classes="h1" Text="{Binding Title}" TextWrapping="Wrap" />
+          <views:FreshnessView DataContext="{Binding Freshness}" HorizontalAlignment="Left" Margin="0,2,0,0" />
+
           <WrapPanel ItemSpacing="8" LineSpacing="6">
             <c:Badge Text="Privileged" Kind="Warning" IsVisible="{Binding IsPrivileged}" ToolTip.Tip="Can change security settings or reach everyone's data" />
             <c:Badge Text="{Binding TypeText}" Kind="Neutral" />

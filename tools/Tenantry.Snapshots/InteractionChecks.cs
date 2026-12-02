@@ -990,6 +990,54 @@ static class InteractionChecks
             }
         });
 
+        Check("One Refresh per page: a list's page has a single Refresh at the top (none on its Mail or Lifecycle cards); it reads the page again; a contact's page shows one too", () =>
+        {
+            var (window, main, _) = OpenList();
+            main.SelectedSection = main.Sections.Single(s => s.Key == "groups");
+            main.Groups.LoadAsync().GetAwaiter().GetResult();
+            Settle();
+            var list = main.Groups.Rows.Cast<GroupSummary>().First(g => g.Kind == GroupKind.Distribution);
+            main.OpenGroup(list);
+            Settle();
+            var page = (GroupDetailViewModel)main.SelectedTab!;
+            page.Settings!.Mail!.LoadAsync().GetAwaiter().GetResult();
+            Settle();
+            // Every visible button saying Refresh on the open page (the sidebar's sync button has no label).
+            List<Button> Refreshes() => [.. window.GetVisualDescendants().OfType<Button>()
+                .Where(b => b.IsEffectivelyVisible && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Refresh")
+                            && b.FindAncestorOfType<Tenantry.App.Views.FreshnessView>() is { } host && host.DataContext is RecordFreshness)];
+            var refreshes = Refreshes();
+            Expect(refreshes.Count == 1 && refreshes[0].DataContext == page.Freshness, $"one Refresh, the page's ({refreshes.Count} found)");
+            var stray = window.GetVisualDescendants().OfType<Button>()
+                .Count(b => b.IsEffectivelyVisible && b.FindAncestorOfType<Tenantry.App.Views.FreshnessView>() is null
+                            && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Refresh") && b.FindAncestorOfType<Tenantry.App.Views.GroupDetailView>() is not null);
+            Expect(stray == 0, $"no other Refresh on the group page ({stray} found)");
+            var mailReads = 0;
+            page.Settings.Mail.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(GroupMailEditor.IsLoading) && page.Settings.Mail.IsLoading)
+                    mailReads++;
+            };
+            Click(window, refreshes[0]);
+            for (var i = 0; i < 100 && (page.Freshness.IsChecking || mailReads == 0); i++)
+            {
+                Thread.Sleep(10);
+                Settle();
+            }
+            Expect(mailReads == 1, $"Refresh read the Mail card again ({mailReads} reads)");
+            Expect(page.Freshness.State == FreshnessState.UpToDate, $"the line settles to {page.Freshness.Text}");
+
+            main.SelectedSection = main.Sections.Single(s => s.Key == "contacts");
+            main.Contacts.LoadAsync().GetAwaiter().GetResult();
+            Settle();
+            main.OpenContact(main.Contacts.Rows.Cast<ContactSummary>().First());
+            Settle();
+            var contact = (ContactDetailViewModel)main.SelectedTab!;
+            refreshes = Refreshes();
+            Expect(refreshes.Count == 1 && refreshes[0].DataContext == contact.Freshness, $"a contact's page shows its Refresh ({refreshes.Count} found)");
+            window.Close();
+        });
+
         Check("Export people elsewhere: a person's Groups & Access, a site's Permissions and a role's holders each save a CSV from their Export", () =>
         {
             var saved = new List<(string Name, string Csv)>();

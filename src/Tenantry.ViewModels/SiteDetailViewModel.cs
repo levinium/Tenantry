@@ -14,7 +14,7 @@ namespace Tenantry.ViewModels;
 /// area: Overview (storage, activity and actions), Permissions (editable), Sharing, and Libraries.
 /// Each tab reads live from SharePoint when first shown, and again after changes to the site apply.
 /// </summary>
-public sealed partial class SiteDetailViewModel : TabViewModel, IDisposable
+public sealed partial class SiteDetailViewModel : TabViewModel, IDisposable, IRefreshablePage
 {
     readonly ChangePipeline? _pipeline;
 
@@ -52,7 +52,6 @@ public sealed partial class SiteDetailViewModel : TabViewModel, IDisposable
         if (_pipeline is not null)
         {
             _pipeline.Changed += OnPendingChanged;
-            _pipeline.Applied += OnApplied;
         }
     }
 
@@ -84,6 +83,13 @@ public sealed partial class SiteDetailViewModel : TabViewModel, IDisposable
     public string Icon => Site.Kind == SiteKind.OneDrive ? "Cloud" : "Globe";
 
     public IReadOnlyList<RecordSection> Sections { get; }
+
+    /// <summary>The Refresh line: every tab of the site is read live from SharePoint.</summary>
+    public RecordFreshness Freshness { get; } = new();
+
+    public bool Concerns(ChangeOp change) => Touches(change);
+
+    public Task ReloadAsync(CancellationToken cancellationToken = default) => PageSections.ReloadAsync(Sections, cancellationToken);
 
     [ObservableProperty]
     public partial RecordSection? SelectedSection { get; set; }
@@ -141,14 +147,6 @@ public sealed partial class SiteDetailViewModel : TabViewModel, IDisposable
         OnPropertyChanged(nameof(HasPending));
     }
 
-    void OnApplied(object? sender, IReadOnlyList<ChangeOp> applied)
-    {
-        if (!applied.Any(Touches))
-            return;
-        foreach (var section in Sections.OfType<SiteSection>().Skip(1))
-            section.ReadAgainIfShown();
-    }
-
     /// <summary>Shows the site as the local copy has it now.</summary>
     public void Update(SiteSummary site)
     {
@@ -166,7 +164,6 @@ public sealed partial class SiteDetailViewModel : TabViewModel, IDisposable
         if (_pipeline is not null)
         {
             _pipeline.Changed -= OnPendingChanged;
-            _pipeline.Applied -= OnApplied;
         }
         foreach (var section in Sections.OfType<IDisposable>())
             section.Dispose();

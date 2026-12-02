@@ -186,6 +186,8 @@ namespace Tenantry.ViewModels
 
         ChangeTarget Target => RetentionPages.PolicyTarget(Policy.Name);
 
+        protected override string ItemId => Target.Id;
+
         public override IReadOnlyList<HealthChip> Badges
         {
             get
@@ -292,6 +294,8 @@ namespace Tenantry.ViewModels
     {
         readonly RetentionContext _ctx;
 
+        protected override string ItemId => RetentionPages.LabelTarget(Label.Name).Id;
+
         public RetentionLabelPageViewModel(RetentionLabel label, RetentionContext ctx) : base(ctx.Pipeline)
         {
             Label = label;
@@ -373,6 +377,8 @@ namespace Tenantry.ViewModels
     public sealed partial class AdaptiveScopePageViewModel : CardPageViewModel
     {
         readonly RetentionContext _ctx;
+
+        protected override string ItemId => RetentionPages.ScopeTarget(Scope.Name).Id;
 
         public AdaptiveScopePageViewModel(AdaptiveScope scope, RetentionContext ctx) : base(ctx.Pipeline)
         {

@@ -256,6 +256,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, ISync
         ];
         Tabs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRecordTabs));
         CheckPreviewsWhenTheySettle();
+        RefreshPagesAfterChanges();
         SelectedSection = Sections[0];
     }
 
@@ -1224,8 +1225,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, ISync
     /// <summary>The Pending changes tray and Test mode banner; null where the tenant can't be edited.</summary>
     public PendingChangesViewModel? Pending { get; }
 
-    /// <summary>After changes apply: lists re-read the local copy (already updated by read-back), open records follow.</summary>
-    Task AfterChangesAppliedAsync() => FollowLocalCopyAsync();
+    /// <summary>After changes apply: lists re-read the local copy (already updated by read-back), open records follow, then the records touched read again.</summary>
+    async Task AfterChangesAppliedAsync()
+    {
+        await FollowLocalCopyAsync();
+        RefreshTouchedPages();
+    }
 
     /// <summary>Lists re-read the local copy, and open records and previews show what's in it now.</summary>
     async Task FollowLocalCopyAsync()

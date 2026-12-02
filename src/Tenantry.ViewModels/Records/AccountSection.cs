@@ -224,6 +224,14 @@ public sealed partial class AccountSection : RecordSection, IDisposable
         _ = LoadAsync();
     }
 
+    public override Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_loaded && LoadError is null)
+            return Task.CompletedTask;
+        _loaded = false;
+        return LoadAsync(cancellationToken);
+    }
+
     /// <summary>A sign-in name must be name@domain, on one of the tenant's own domains.</summary>
     public static string? ValidateSignInName(string upn, IReadOnlyList<string> domains)
     {

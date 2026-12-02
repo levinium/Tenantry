@@ -49,6 +49,18 @@ public abstract partial class LiveSection : RecordSection
             Reread();
     }
 
+    public override Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_loaded && Note is null && !IsLoading)
+            return Task.CompletedTask;
+        _loaded = false;
+        if (!IsLoading)
+            return LoadAsync(cancellationToken);
+        // Mid-read: what it's reading may be from before, so it reads once more when done.
+        _again = true;
+        return Task.CompletedTask;
+    }
+
     /// <summary>What the wheel says while this tab reads.</summary>
     public virtual string LoadingText => $"Reading {Title.ToLowerInvariant()} from Microsoft 365…";
 
@@ -579,7 +591,6 @@ public sealed partial class DeviceGroupsSection : DeviceSection, IDisposable
         if (page.Pipeline is { } pipeline)
         {
             pipeline.Changed += OnPendingChanged;
-            pipeline.Applied += OnApplied;
         }
     }
 
@@ -681,18 +692,11 @@ public sealed partial class DeviceGroupsSection : DeviceSection, IDisposable
             Rebuild();
     }
 
-    void OnApplied(object? sender, IReadOnlyList<ChangeOp> applied)
-    {
-        if (applied.OfType<SetGroupMembership>().Any(m => m.Person.Id == Device.ObjectId))
-            Reread();
-    }
-
     public void Dispose()
     {
         if (Page.Pipeline is { } pipeline)
         {
             pipeline.Changed -= OnPendingChanged;
-            pipeline.Applied -= OnApplied;
         }
     }
 }

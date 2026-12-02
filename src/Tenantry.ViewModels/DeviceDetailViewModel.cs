@@ -14,7 +14,7 @@ namespace Tenantry.ViewModels;
 /// and actions), Users, Compliance, Apps, Groups, Defender and Recovery Keys. Each tab reads live
 /// from Microsoft 365 when first shown; the device's own details are read once and shared.
 /// </summary>
-public sealed partial class DeviceDetailViewModel : TabViewModel, IDisposable
+public sealed partial class DeviceDetailViewModel : TabViewModel, IDisposable, IRefreshablePage
 {
     readonly IDevicePageRecords? _pages;
     readonly ChangePipeline? _pipeline;
@@ -47,19 +47,20 @@ public sealed partial class DeviceDetailViewModel : TabViewModel, IDisposable
         if (_pipeline is not null)
         {
             _pipeline.Changed += OnPendingChanged;
-            _pipeline.Applied += OnApplied;
         }
     }
 
-    /// <summary>A change to this device went through: its details (primary user, name) are read again.</summary>
-    void OnApplied(object? sender, IReadOnlyList<ChangeOp> applied)
+    /// <summary>The Refresh line: every tab of the device is read live from Entra and Intune.</summary>
+    public RecordFreshness Freshness { get; } = new();
+
+    /// <summary>A change to the device, or one adding it to or removing it from a group.</summary>
+    public bool Concerns(ChangeOp change) => PageSections.Names(change, Device.ObjectId) || PageSections.Names(change, Device.ManagedId);
+
+    /// <summary>The device's own details (primary user, name, hardware) and every tab shown so far are read again.</summary>
+    public Task ReloadAsync(CancellationToken cancellationToken = default)
     {
-        if (!applied.Any(c => c.Target.Id == Device.ObjectId || c.Target.Id == Device.ManagedId))
-            return;
         _live = null;
-        Overview.ReadAgainIfShown();
-        foreach (var users in Sections.OfType<DeviceUsersSection>())
-            users.ReadAgainIfShown();
+        return PageSections.ReloadAsync(Sections, cancellationToken);
     }
 
     public DeviceSummary Device { get; private set; }
@@ -154,7 +155,6 @@ public sealed partial class DeviceDetailViewModel : TabViewModel, IDisposable
         if (_pipeline is not null)
         {
             _pipeline.Changed -= OnPendingChanged;
-            _pipeline.Applied -= OnApplied;
         }
         foreach (var section in Sections.OfType<IDisposable>())
             section.Dispose();
