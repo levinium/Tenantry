@@ -128,6 +128,9 @@
                   </Grid>
                 </Expander.Header>
                 <StackPanel Spacing="14">
+                  <!-- Acts on the whole item, so it comes first -->
+                  <Button Classes="danger-outline" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" IsVisible="{Binding CanEdit}" HorizontalAlignment="Left"
+                          ToolTip.Tip="Delete the profile: its settings stop being enforced on devices (you type its name to confirm)" />
                   <ItemsControl ItemsSource="{Binding About}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="ms:SettingGroup">
@@ -198,8 +201,6 @@
                     <TextBlock Classes="label" Text="WHO IT REACHES" />
                     <views:AssignmentEditorView DataContext="{Binding Assignments}" />
                   </StackPanel>
-                  <Button Classes="danger-outline" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" IsVisible="{Binding CanEdit}" HorizontalAlignment="Left"
-                          ToolTip.Tip="Delete the profile: its settings stop being enforced on devices (you type its name to confirm)" />
                 </StackPanel>
               </Expander>
             </Border>

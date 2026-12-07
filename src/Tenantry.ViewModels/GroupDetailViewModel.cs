@@ -115,7 +115,16 @@ public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable, IR
 
     public bool HasAccount => Account is not null;
 
-    public string MembersHeading => Group.IsMailbox ? "People with Access" : "Members";
+    public string MembersHeading => Group.IsMailbox ? "People With Access" : "Members";
+
+    int _selectedArea;
+
+    /// <summary>The page's open tab: 0 people (where it opens), 1 settings, 2 mail, 3 lifecycle and licenses.</summary>
+    public int SelectedArea
+    {
+        get => _selectedArea;
+        set => SetProperty(ref _selectedArea, value);
+    }
 
     /// <summary>The owners, members or people with access, editable.</summary>
     public GroupPeopleEditor People { get; }

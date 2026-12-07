@@ -7,69 +7,108 @@
              x:Class="Tenantry.App.Views.GroupDetailView"
              x:DataType="vm:GroupDetailViewModel"
              x:Name="Root">
-  <ScrollViewer>
-    <StackPanel Margin="8,12,8,24" Spacing="16" MaxWidth="1100" HorizontalAlignment="Stretch">
-
-      <!-- Which group -->
-      <Border Classes="card">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
-          <Border Classes="avatar large" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Initials}" />
+  <!-- A group, list or shared mailbox: who it is, then one tab per area, opening on its people. -->
+  <DockPanel Margin="8,12,8,0">
+    <Border DockPanel.Dock="Top" Classes="card">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20">
+        <Border Classes="avatar large" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Initials}" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+          <Border Classes="fresh" HorizontalAlignment="Left" c:FreshHighlight.Source="{Binding Freshness}" c:FreshHighlight.Keys="name">
+            <TextBlock Classes="h1" Text="{Binding Group.DisplayName}" TextWrapping="Wrap" />
           </Border>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-            <Border Classes="fresh" HorizontalAlignment="Left" c:FreshHighlight.Source="{Binding Freshness}" c:FreshHighlight.Keys="name">
-              <TextBlock Classes="h1" Text="{Binding Group.DisplayName}" TextWrapping="Wrap" />
-            </Border>
-            <Border Classes="fresh" HorizontalAlignment="Left" c:FreshHighlight.Source="{Binding Freshness}" c:FreshHighlight.Keys="mail">
-              <SelectableTextBlock Classes="muted" Text="{Binding Email}" />
-            </Border>
-            <views:FreshnessView DataContext="{Binding Freshness}" HorizontalAlignment="Left" Margin="0,2,0,0" />
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
-              <c:Badge Text="{Binding TypeText}" Kind="{Binding TypeKind}" />
-              <c:Badge Text="{Binding MembershipText}" Kind="Neutral" IsVisible="{Binding ShowMembership}" />
-              <c:Badge Text="Team" Kind="Success" IsVisible="{Binding IsTeam}" />
+          <Border Classes="fresh" HorizontalAlignment="Left" c:FreshHighlight.Source="{Binding Freshness}" c:FreshHighlight.Keys="mail">
+            <SelectableTextBlock Classes="muted" Text="{Binding Email}" />
+          </Border>
+          <views:FreshnessView DataContext="{Binding Freshness}" HorizontalAlignment="Left" Margin="0,2,0,0" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6" Margin="0,6,0,0">
+            <c:Badge Text="{Binding TypeText}" Kind="{Binding TypeKind}" />
+            <c:Badge Text="{Binding MembershipText}" Kind="Neutral" IsVisible="{Binding ShowMembership}" />
+            <c:Badge Text="Team" Kind="Success" IsVisible="{Binding IsTeam}" />
+          </WrapPanel>
+          <WrapPanel ItemSpacing="20" LineSpacing="4" Margin="0,4,0,0">
+            <TextBlock Classes="caption" Text="{Binding CreatedText, StringFormat='Created {0}'}" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Classes="caption" Text="Object ID" VerticalAlignment="Center" />
+              <SelectableTextBlock Classes="caption" Text="{Binding Group.Id}" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" VerticalAlignment="Center" />
             </StackPanel>
-            <Button Classes="namelink" HorizontalAlignment="Left" Margin="0,6,0,0" IsVisible="{Binding HasAccount}"
-                    Command="{Binding OpenAccountCommand}"
-                    ToolTip.Tip="Open the mailbox's account in Users: sign-in, licenses and other account settings">
-              <TextBlock Text="Open the Account (Sign-In and Licenses)" />
-            </Button>
-          </StackPanel>
-        </Grid>
-      </Border>
-
-      <!-- The group's own settings, edited in place (a mailbox's are on its account) -->
-      <ContentControl Content="{Binding Settings}" IsVisible="{Binding HasSettings}" />
-
-      <Border Classes="card">
-        <WrapPanel ItemSpacing="40" LineSpacing="12">
-          <StackPanel Spacing="2">
-            <TextBlock Classes="label" Text="CREATED" />
-            <TextBlock Classes="value" Text="{Binding CreatedText}" />
-          </StackPanel>
-          <StackPanel Spacing="2">
-            <TextBlock Classes="label" Text="EMAIL" />
-            <SelectableTextBlock Classes="value" Text="{Binding Email}" />
-          </StackPanel>
-          <StackPanel Spacing="2">
-            <TextBlock Classes="label" Text="OBJECT ID" />
-            <SelectableTextBlock Classes="code" Text="{Binding Group.Id}" />
-          </StackPanel>
-        </WrapPanel>
-      </Border>
-
-      <!-- Owners and members, or people with access: editable in place; people and groups open their pages -->
-      <Border Classes="card">
-        <StackPanel Spacing="12">
-          <!-- A heading first, so the count reads as part of this card (a mailbox's editor has its own heading). -->
-          <TextBlock Classes="h3" Text="Owners and Members" IsVisible="{Binding !Group.IsMailbox}" />
-          <Border Classes="fresh" HorizontalAlignment="Left" c:FreshHighlight.Source="{Binding Freshness}" c:FreshHighlight.Keys="members,owners"
-                  IsVisible="{Binding !Group.IsMailbox}">
-            <TextBlock Classes="muted" Text="{Binding MembersSummary}" TextWrapping="Wrap" />
-          </Border>
-          <ContentControl Content="{Binding People}" />
+          </WrapPanel>
+          <Button Classes="namelink" HorizontalAlignment="Left" Margin="0,4,0,0" IsVisible="{Binding HasAccount}"
+                  Command="{Binding OpenAccountCommand}"
+                  ToolTip.Tip="Open the mailbox's account in Users: sign-in, licenses and other account settings">
+            <TextBlock Text="Open the Account (Sign-In and Licenses)" />
+          </Button>
         </StackPanel>
-      </Border>
-    </StackPanel>
-  </ScrollViewer>
+        <!-- Whole-object actions sit at the top, not inside a tab -->
+        <views:GroupDeleteView Grid.Column="2" VerticalAlignment="Top" DataContext="{Binding Settings}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </Grid>
+    </Border>
+
+    <TabControl Classes="recordtabs" Margin="0,8,0,0" SelectedIndex="{Binding SelectedArea}">
+      <!-- Owners and members, or people with access: editable in place; people and groups open their pages -->
+      <TabItem>
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ic:FluentIcon Icon="People" FontSize="16" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding MembersHeading}" VerticalAlignment="Center" />
+          </StackPanel>
+        </TabItem.Header>
+        <ScrollViewer Padding="0,12,0,24">
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <Border Classes="fresh" HorizontalAlignment="Left" c:FreshHighlight.Source="{Binding Freshness}" c:FreshHighlight.Keys="members,owners"
+                      IsVisible="{Binding !Group.IsMailbox}">
+                <TextBlock Classes="muted" Text="{Binding MembersSummary}" TextWrapping="Wrap" />
+              </Border>
+              <ContentControl Content="{Binding People}" />
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- Name, description, alias, privacy, how it gets members -->
+      <TabItem IsVisible="{Binding HasSettings}">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ic:FluentIcon Icon="Settings" FontSize="16" VerticalAlignment="Center" />
+            <TextBlock Text="Settings" VerticalAlignment="Center" />
+          </StackPanel>
+        </TabItem.Header>
+        <ScrollViewer Padding="0,12,0,24">
+          <views:GroupGeneralSettingsView DataContext="{Binding Settings}" />
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- Mail settings (Exchange); read when the tab is first opened -->
+      <TabItem IsVisible="{Binding Settings.HasMail, FallbackValue=False}">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ic:FluentIcon Icon="Mail" FontSize="16" VerticalAlignment="Center" />
+            <TextBlock Text="Mail" VerticalAlignment="Center" />
+          </StackPanel>
+        </TabItem.Header>
+        <ScrollViewer Padding="0,12,0,24">
+          <Border Classes="card">
+            <ContentControl Content="{Binding Settings.Mail}" />
+          </Border>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- Expiration, sensitivity label, licenses for members, upgrade -->
+      <TabItem IsVisible="{Binding Settings.HasLifecycle, FallbackValue=False}">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ic:FluentIcon Icon="History" FontSize="16" VerticalAlignment="Center" />
+            <TextBlock Text="Lifecycle and Licenses" VerticalAlignment="Center" />
+          </StackPanel>
+        </TabItem.Header>
+        <ScrollViewer Padding="0,12,0,24">
+          <Border Classes="card">
+            <ContentControl Content="{Binding Settings.Lifecycle}" />
+          </Border>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
 </UserControl>

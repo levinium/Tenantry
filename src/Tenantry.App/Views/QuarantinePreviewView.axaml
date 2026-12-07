@@ -27,6 +27,60 @@
     <TextBlock Classes="caption" Text="{Binding ExpiresText}" />
     <TextBlock Classes="caption" Text="{Binding ReleasedText}" IsVisible="{Binding HasReleased}" TextWrapping="Wrap" />
 
+    <!-- Actions first, under what the message is: each goes to Pending changes -->
+    <Border Classes="banner neutral" IsVisible="{Binding !CanEdit}">
+      <TextBlock TextWrapping="Wrap" Text="{Binding EditReason}" />
+    </Border>
+    <Border Classes="banner success" IsVisible="{Binding HasOutcome}">
+      <TextBlock TextWrapping="Wrap" Text="{Binding Outcome}" />
+    </Border>
+    <StackPanel Spacing="10" IsVisible="{Binding CanAct}">
+      <Border Classes="banner info" IsVisible="{Binding IsRequested}">
+        <TextBlock TextWrapping="Wrap" Text="{Binding RequestText}" />
+      </Border>
+      <Border Classes="banner error" IsVisible="{Binding IsDangerous}">
+        <TextBlock TextWrapping="Wrap" Text="{Binding DangerText}" />
+      </Border>
+      <TextBlock Classes="pendingtext" Text="{Binding PendingText}" IsVisible="{Binding HasPending}" TextWrapping="Wrap" />
+      <StackPanel Spacing="6" IsVisible="{Binding CanRelease}">
+        <!-- Who gets it: everyone by default; untick to leave someone out. -->
+        <StackPanel Spacing="4" IsVisible="{Binding CanChooseRecipients}">
+          <TextBlock Classes="label" Text="RELEASE TO" />
+          <ItemsControl ItemsSource="{Binding Recipients}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="ms:ReleaseRecipient">
+                <CheckBox IsChecked="{Binding IsTicked}" IsEnabled="{Binding CanTick}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding Address}" />
+                    <TextBlock Classes="muted" Text="(released already)" IsVisible="{Binding IsReleased}" />
+                  </StackPanel>
+                </CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <!-- Releasing malware or high-confidence phishing is never the suggested step: a plain button, not the blue one. -->
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <Button Classes.accent="{Binding !IsDangerous}" Content="{Binding ReleaseText}" Command="{Binding ReleaseCommand}" IsEnabled="{Binding !NoneChosen}"
+                  ToolTip.Tip="Delivers it to the recipients ticked above (added to Pending Changes)" ToolTip.ShowOnDisabled="True" />
+          <Button Classes="danger-outline" Content="{Binding DenyText}" Command="{Binding DenyCommand}" IsVisible="{Binding CanDeny}"
+                  ToolTip.Tip="Turns the request down: it stays in quarantine for every recipient (added to Pending Changes)" />
+        </WrapPanel>
+        <CheckBox IsChecked="{Binding AllowSender}" Content="Also allow this sender from now on" />
+        <CheckBox IsChecked="{Binding ReportFalsePositive}" Content="Tell Microsoft this isn't spam" IsVisible="{Binding CanReportFalsePositive}"
+                  ToolTip.Tip="Sends it to Microsoft as wrongly caught, to improve its filtering" />
+      </StackPanel>
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button Classes="danger-outline" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}"
+                ToolTip.Tip="Removes it from quarantine for good (added to Pending Changes)" />
+        <Button Classes="danger-outline" Content="{Binding BlockText}" Command="{Binding BlockSenderCommand}" IsEnabled="{Binding CanBlock}"
+                ToolTip.Tip="Adds the sender to the organization's block list: their mail goes to quarantine from now on (added to Pending Changes)" />
+      </WrapPanel>
+      <TextBlock Classes="caption" Text="{Binding BlockNote}" IsVisible="{Binding HasBlockNote}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Border Classes="divider" />
+
     <!-- Look closer: the message as plain text, its headers explained, or the file itself -->
     <WrapPanel ItemSpacing="8" LineSpacing="8">
       <Button Command="{Binding ShowMessageCommand}" IsVisible="{Binding !HasBody}"
@@ -139,58 +193,5 @@
       </Border>
     </StackPanel>
 
-    <Border Classes="divider" />
-
-    <!-- Actions: each goes to Pending changes -->
-    <Border Classes="banner neutral" IsVisible="{Binding !CanEdit}">
-      <TextBlock TextWrapping="Wrap" Text="{Binding EditReason}" />
-    </Border>
-    <Border Classes="banner success" IsVisible="{Binding HasOutcome}">
-      <TextBlock TextWrapping="Wrap" Text="{Binding Outcome}" />
-    </Border>
-    <StackPanel Spacing="10" IsVisible="{Binding CanAct}">
-      <Border Classes="banner info" IsVisible="{Binding IsRequested}">
-        <TextBlock TextWrapping="Wrap" Text="{Binding RequestText}" />
-      </Border>
-      <Border Classes="banner error" IsVisible="{Binding IsDangerous}">
-        <TextBlock TextWrapping="Wrap" Text="{Binding DangerText}" />
-      </Border>
-      <TextBlock Classes="pendingtext" Text="{Binding PendingText}" IsVisible="{Binding HasPending}" TextWrapping="Wrap" />
-      <StackPanel Spacing="6" IsVisible="{Binding CanRelease}">
-        <!-- Who gets it: everyone by default; untick to leave someone out. -->
-        <StackPanel Spacing="4" IsVisible="{Binding CanChooseRecipients}">
-          <TextBlock Classes="label" Text="RELEASE TO" />
-          <ItemsControl ItemsSource="{Binding Recipients}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="ms:ReleaseRecipient">
-                <CheckBox IsChecked="{Binding IsTicked}" IsEnabled="{Binding CanTick}">
-                  <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="{Binding Address}" />
-                    <TextBlock Classes="muted" Text="(released already)" IsVisible="{Binding IsReleased}" />
-                  </StackPanel>
-                </CheckBox>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-        <!-- Releasing malware or high-confidence phishing is never the suggested step: a plain button, not the blue one. -->
-        <WrapPanel ItemSpacing="8" LineSpacing="8">
-          <Button Classes.accent="{Binding !IsDangerous}" Content="{Binding ReleaseText}" Command="{Binding ReleaseCommand}" IsEnabled="{Binding !NoneChosen}"
-                  ToolTip.Tip="Delivers it to the recipients ticked above (added to Pending Changes)" ToolTip.ShowOnDisabled="True" />
-          <Button Classes="danger-outline" Content="{Binding DenyText}" Command="{Binding DenyCommand}" IsVisible="{Binding CanDeny}"
-                  ToolTip.Tip="Turns the request down: it stays in quarantine for every recipient (added to Pending Changes)" />
-        </WrapPanel>
-        <CheckBox IsChecked="{Binding AllowSender}" Content="Also allow this sender from now on" />
-        <CheckBox IsChecked="{Binding ReportFalsePositive}" Content="Tell Microsoft this isn't spam" IsVisible="{Binding CanReportFalsePositive}"
-                  ToolTip.Tip="Sends it to Microsoft as wrongly caught, to improve its filtering" />
-      </StackPanel>
-      <WrapPanel ItemSpacing="8" LineSpacing="8">
-        <Button Classes="danger-outline" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}"
-                ToolTip.Tip="Removes it from quarantine for good (added to Pending Changes)" />
-        <Button Classes="danger-outline" Content="{Binding BlockText}" Command="{Binding BlockSenderCommand}" IsEnabled="{Binding CanBlock}"
-                ToolTip.Tip="Adds the sender to the organization's block list: their mail goes to quarantine from now on (added to Pending Changes)" />
-      </WrapPanel>
-      <TextBlock Classes="caption" Text="{Binding BlockNote}" IsVisible="{Binding HasBlockNote}" TextWrapping="Wrap" />
-    </StackPanel>
   </StackPanel>
 </UserControl>

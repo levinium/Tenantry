@@ -659,7 +659,7 @@ static class InteractionChecks
             window.Close();
         });
 
-        Check("Group lifecycle: a Microsoft 365 group says when it expires and Renew Now stages it; Add a License gives a security group's members a license", () =>
+        Check("Group lifecycle: on its tab, a Microsoft 365 group says when it expires and Renew Now stages it; Add a License gives a security group's members a license", () =>
         {
             var (window, main, _) = OpenList();
             main.SelectedSection = main.Sections.Single(s => s.Key == "groups");
@@ -668,6 +668,7 @@ static class InteractionChecks
             var groups = main.Groups.Rows.Cast<GroupSummary>().ToArray();
             main.OpenGroup(groups.First(g => g.Kind == GroupKind.Microsoft365));
             Settle();
+            OpenPageTab(window, "Lifecycle and Licenses");
             var team = ((GroupDetailViewModel)main.SelectedTab!).Settings!.Lifecycle!;
             Expect(team.IsReady && team.ExpiryText.StartsWith("Expires", StringComparison.Ordinal), "the page read when it expires");
             var renew = FindButton(window, b => b.Command == team.RenewCommand && b.IsEffectivelyVisible);
@@ -678,6 +679,7 @@ static class InteractionChecks
 
             main.OpenGroup(groups.First(g => g.Kind == GroupKind.Security && !g.IsDynamic));
             Settle();
+            OpenPageTab(window, "Lifecycle and Licenses");
             var security = ((GroupDetailViewModel)main.SelectedTab!).Settings!.Lifecycle!;
             var added = AddVia(window, security.LicensePicker, "");
             Expect(security.Licenses.Any(l => l.Name == added && l.PendingText == "Adding"), "the license shows as being added");
@@ -685,7 +687,7 @@ static class InteractionChecks
             window.Close();
         });
 
-        Check("Group mail: the page reads the mail settings; a switch stages its setting; Add a Sender adds to who can send; Add Address opens a form and Add stages it", () =>
+        Check("Group mail: the Mail tab reads the mail settings when opened; a switch stages its setting; Add a Sender adds to who can send; Add Address opens a form and Add stages it", () =>
         {
             var (window, main, _) = OpenList();
             main.SelectedSection = main.Sections.Single(s => s.Key == "groups");
@@ -695,7 +697,9 @@ static class InteractionChecks
             main.OpenGroup(list);
             Settle();
             var mail = ((GroupDetailViewModel)main.SelectedTab!).Settings!.Mail!;
-            Expect(mail.IsReady, "the mail settings were read when the page opened");
+            Expect(!mail.IsReady, "the mail settings wait until the Mail tab opens");
+            OpenPageTab(window, "Mail");
+            Expect(mail.IsReady, "the Mail tab read the mail settings");
 
             var outside = mail.Delivery.Single(t => t.Label == "Accept Mail from Outside");
             var toggle = window.GetVisualDescendants().OfType<ToggleSwitch>().First(t => t.DataContext == outside && t.IsEffectivelyVisible);
@@ -722,7 +726,7 @@ static class InteractionChecks
             window.Close();
         });
 
-        Check("Group settings: Edit stages a new name; By Rule shows the rule box, Test on Someone checks it, and Add stages it; Delete stages a typed delete; Deleted Groups opens", () =>
+        Check("Group settings: the page opens on Members; on Settings, Edit stages a new name; By Rule shows the rule box, Test on Someone checks it, and Add stages it; Delete stages a typed delete; Deleted Groups opens", () =>
         {
             var (window, main, _) = OpenList();
             main.SelectedSection = main.Sections.Single(s => s.Key == "groups");
@@ -731,6 +735,10 @@ static class InteractionChecks
             var group = main.Groups.Rows.Cast<GroupSummary>().First(g => g.Kind == GroupKind.Security && !g.IsDynamic);
             main.OpenGroup(group);
             Settle();
+            Expect(((GroupDetailViewModel)main.SelectedTab!).SelectedArea == 0
+                   && window.GetVisualDescendants().OfType<Button>().Any(b => b.IsEffectivelyVisible && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Add Member")),
+                "the page opens on Members");
+            OpenPageTab(window, "Settings");
             var settings = ((GroupDetailViewModel)main.SelectedTab!).Settings!;
             var name = settings.Details.SelectMany(d => d.Fields).Single(f => f.Label == "Name");
             Click(window, FindButton(window, b => b.Command == name.EditCommand && b.IsEffectivelyVisible));
@@ -4031,6 +4039,20 @@ static class InteractionChecks
         page.MailTab.LoadAsync().GetAwaiter().GetResult();
         Settle();
         return (window, main, page);
+    }
+
+    /// <summary>Clicks the open page's tab with this title (a record page's tab strip) and lets it load.</summary>
+    static void OpenPageTab(Window window, string title)
+    {
+        var tab = window.GetVisualDescendants().OfType<TabItem>()
+            .First(t => t.IsEffectivelyVisible && t.GetVisualDescendants().OfType<TextBlock>().Any(b => b.Text == title));
+        Click(window, tab);
+        Expect(tab.IsSelected, $"the {title} tab opened");
+        for (var i = 0; i < 50; i++)
+        {
+            Thread.Sleep(10);
+            Settle();
+        }
     }
 
     static Button FindButton(Visual root, Func<Button, bool> match) =>

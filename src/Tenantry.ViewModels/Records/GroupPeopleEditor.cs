@@ -112,7 +112,7 @@ public sealed partial class GroupPeopleEditor : ObservableObject, IDisposable
 
     public string MembersHeading => $"Members ({_group.Members.Count:N0})";
 
-    public string AccessHeading => $"People with Access ({_group.Members.Count:N0})";
+    public string AccessHeading => $"People With Access ({_group.Members.Count:N0})";
 
     public bool HasNoOwners => IsGroup && Owners.Count == 0;
 

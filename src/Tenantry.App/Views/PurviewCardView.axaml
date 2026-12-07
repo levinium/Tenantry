@@ -22,6 +22,9 @@
         </Grid>
       </Expander.Header>
       <StackPanel Spacing="14">
+        <!-- Acts on the whole item, so it comes first -->
+        <Button Classes="danger-outline" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" IsVisible="{Binding CanDelete}" HorizontalAlignment="Left"
+                ToolTip.Tip="Delete it (you type its name to confirm)" />
         <Border Classes="banner neutral" IsVisible="{Binding HasKeptText}">
           <TextBlock TextWrapping="Wrap" Text="{Binding KeptText}" />
         </Border>
@@ -81,8 +84,6 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
-        <Button Classes="danger-outline" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" IsVisible="{Binding CanDelete}" HorizontalAlignment="Left"
-                ToolTip.Tip="Delete it (you type its name to confirm)" />
       </StackPanel>
     </Expander>
   </Border>

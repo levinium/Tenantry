@@ -103,6 +103,9 @@
                   </Grid>
                 </Expander.Header>
                 <StackPanel Spacing="14">
+                  <!-- Acts on the whole item, so it comes first -->
+                  <Button Classes="danger-outline" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" IsVisible="{Binding CanEdit}" HorizontalAlignment="Left"
+                          ToolTip.Tip="Delete the policy: devices it reaches stop being checked by it (you type its name to confirm)" />
                   <TextBlock Classes="muted" Text="{Binding Description}" IsVisible="{Binding HasDescription}" TextWrapping="Wrap" />
 
                   <!-- Settings -->
@@ -221,8 +224,6 @@
                     </StackPanel>
                   </StackPanel>
 
-                  <Button Classes="danger-outline" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" IsVisible="{Binding CanEdit}" HorizontalAlignment="Left"
-                          ToolTip.Tip="Delete the policy: devices it reaches stop being checked by it (you type its name to confirm)" />
                 </StackPanel>
               </Expander>
             </Border>

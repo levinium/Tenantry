@@ -507,7 +507,21 @@ if (args.Contains("--groups-review"))
             }
             main.OpenGroup(group);
             Settle();
-            Render(main, $"g{n:00}-{slug}-page-{suffix}", height: 1500);
+            var groupPage = (GroupDetailViewModel)main.SelectedTab!;
+            Render(main, $"g{n:00}-{slug}-page-{suffix}", height: 1200);
+            // Each of the page's other tabs it has.
+            var areas = new (int Index, string Name, bool Shown)[]
+            {
+                (1, "settings", groupPage.HasSettings),
+                (2, "mail", groupPage.Settings?.HasMail == true),
+                (3, "lifecycle", groupPage.Settings?.HasLifecycle == true),
+            };
+            foreach (var (index, name, shown) in areas.Where(a => a.Shown))
+            {
+                groupPage.SelectedArea = index;
+                Settle();
+                Render(main, $"g{n:00}-{slug}-page-{name}-{suffix}", height: 1200);
+            }
         }
         main.SelectedSection = main.Sections.Single(s => s.Key == "groups");
         main.SelectedTab = main.Tabs[0];
@@ -520,7 +534,9 @@ if (args.Contains("--groups-review"))
         {
             main.OpenGroup(toRule);
             Settle();
-            var settings = ((GroupDetailViewModel)main.SelectedTab!).Settings!;
+            var rulePage = (GroupDetailViewModel)main.SelectedTab!;
+            rulePage.SelectedArea = 1;
+            var settings = rulePage.Settings!;
             settings.IsDynamicDraft = true;
             settings.RuleDraft = "(user.department -eq \"Finance\")";
             foreach (var who in main.Users.Rows.Cast<UserSummary>().Where(u => u.Department is not null).Take(2))
