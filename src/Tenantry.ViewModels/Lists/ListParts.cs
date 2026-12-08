@@ -27,6 +27,16 @@ public sealed partial class ColumnViewModel : ObservableObject
 
     public Func<object, string?> Text { get; init; } = _ => null;
     public Func<object, string?> Subtitle { get; init; } = _ => null;
+
+    /// <summary>The second line's own column in an export or copied table: its heading and its value.</summary>
+    public string? DetailHeaderText { get; init; }
+
+    public string DetailHeader => DetailHeaderText ?? Header + " (detail)";
+
+    public Func<object, string?>? DetailExport { get; init; }
+
+    public string? Detail(object row) => (DetailExport ?? Subtitle)(row);
+
     public Func<object, string> Initials { get; init; } = _ => "";
     public Func<object, (string Text, BadgeKind Kind)>? Badge { get; init; }
     public Func<object, IReadOnlyList<string>> Badges { get; init; } = _ => [];

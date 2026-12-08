@@ -82,6 +82,32 @@ public class PaletteAndGroupsTests
     }
 
     [Fact]
+    public async Task Exporting_groups_heads_the_address_Email_and_keeps_descriptions_out_of_it()
+    {
+        var vm = await Loaded();
+        var name = vm.Groups.Columns.Single(c => c.Cell == Tenantry.ViewModels.Lists.CellKind.Primary);
+        var finance = vm.Groups.Rows.Cast<GroupSummary>().Single(g => g.Id == "g2") with { Description = "Budgets and payroll" };
+
+        // On screen a group without email shows its description; the file's Email column stays empty.
+        Assert.Equal("Email", name.DetailHeader);
+        Assert.Equal("Budgets and payroll", name.Subtitle(finance));
+        Assert.Null(name.Detail(finance));
+
+        using var writer = new StringWriter();
+        vm.Groups.ExportCsv(writer);
+        var file = Tenantry.Core.Lists.Csv.Read(writer.ToString());
+        Assert.Equal(["Name", "Email"], file[0].Take(2));
+        Assert.Contains(file, r => r[0] == "IT Admins" && r[1] == "itadmins@example.org");
+        Assert.Contains(file, r => r[0] == "Finance Team" && r[1] == "");
+
+        // With the Email column itself shown, the address isn't written twice.
+        vm.Groups.Columns.Single(c => c.Header == "Email").IsVisible = true;
+        using var again = new StringWriter();
+        vm.Groups.ExportCsv(again);
+        Assert.Single(Tenantry.Core.Lists.Csv.Read(again.ToString())[0], h => h == "Email");
+    }
+
+    [Fact]
     public async Task A_group_page_names_its_members_and_opens_them()
     {
         var vm = await Loaded();

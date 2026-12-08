@@ -105,6 +105,8 @@ internal sealed class ListSource<T>(ListDefinition<T> definition, Func<Cancellat
             EmptyText = c.EmptyText,
             Text = r => c.Text?.Invoke((T)r),
             Subtitle = r => c.Subtitle?.Invoke((T)r),
+            DetailHeaderText = c.SubtitleHeader,
+            DetailExport = c.SubtitleExport is { } export ? r => export((T)r) : null,
             Initials = r => c.Initials?.Invoke((T)r) ?? "",
             Badge = c.Badge is { } badge ? r => badge((T)r) : null,
             Badges = r => c.Badges?.Invoke((T)r) ?? [],

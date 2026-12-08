@@ -64,6 +64,7 @@ public static class AutopilotList
         [
             new() { Key = F.Serial, Header = "Serial Number", Cell = CellKind.Primary, MinWidth = 200, DefaultWidth = 230,
                 Text = d => d.Serial,
+                SubtitleHeader = "Make and Model",
                 Subtitle = d => string.Join(' ', new[] { d.Manufacturer, d.Model }.Where(s => !string.IsNullOrEmpty(s)).Distinct()),
                 // The maker, so a mixed fleet reads at a glance (every row saying "A" told nothing).
                 Initials = d => Display.Initials(string.IsNullOrEmpty(d.Manufacturer) ? d.Serial : d.Manufacturer) },

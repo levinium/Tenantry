@@ -66,7 +66,7 @@ public static class AppList
         Columns =
         [
             new() { Key = F.Name, Header = "App", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300,
-                Text = a => a.Name, Subtitle = a => a.AppId, Initials = a => Display.Initials(a.Name) },
+                Text = a => a.Name, Subtitle = a => a.AppId, SubtitleHeader = "App ID", Initials = a => Display.Initials(a.Name) },
             new() { Key = F.Credentials, Header = "Secrets & Certificates", Cell = CellKind.Badge, MinWidth = 150, DefaultWidth = 170,
                 Badge = a => CredentialBadge(a.CredentialState(now())) },
             new() { Key = F.NextExpiry, Header = "Next Expiry", Cell = CellKind.Date, MinWidth = 120, DefaultWidth = 130, Date = a => a.NextExpiry(now()) },
@@ -93,7 +93,7 @@ public static class AppList
         Columns =
         [
             new() { Key = F.Name, Header = "App", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300,
-                Text = a => a.Name, Subtitle = a => a.Publisher ?? a.AppId, Initials = a => Display.Initials(a.Name) },
+                Text = a => a.Name, Subtitle = a => a.Publisher ?? a.AppId, SubtitleHeader = "Publisher", SubtitleExport = a => a.Publisher, Initials = a => Display.Initials(a.Name) },
             new() { Key = F.Source, Header = "From", Cell = CellKind.Text, MinWidth = 140, DefaultWidth = 160, Text = a => EnterpriseApp.SourceText(a.Source) },
             new() { Key = F.Enabled, Header = "Sign-In", Cell = CellKind.Badge, MinWidth = 100, DefaultWidth = 110,
                 Badge = a => a.IsEnabled ? (F.On, BadgeKind.Neutral) : (F.Off, BadgeKind.Warning) },

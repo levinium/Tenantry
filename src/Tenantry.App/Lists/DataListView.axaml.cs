@@ -869,14 +869,19 @@ public partial class DataListView : UserControl
         _vm?.OpenViewsPanelCommand.Execute(null);
     }
 
-    async void OnExport(object? sender, RoutedEventArgs e)
+    async void OnExport(object? sender, RoutedEventArgs e) => await SaveCsvAsync(tickedOnly: false);
+
+    async void OnExportTicked(object? sender, RoutedEventArgs e) => await SaveCsvAsync(tickedOnly: true);
+
+    /// <summary>Every row the list shows, or only the ticked rows, saved as a CSV file the admin names.</summary>
+    async Task SaveCsvAsync(bool tickedOnly)
     {
         if (_vm is null || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
             return;
         var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export to CSV",
-            SuggestedFileName = _vm.SuggestedExportName,
+            Title = tickedOnly ? "Export the Ticked Rows to CSV" : "Export to CSV",
+            SuggestedFileName = tickedOnly ? _vm.SuggestedTickedExportName : _vm.SuggestedExportName,
             DefaultExtension = "csv",
             FileTypeChoices = [new FilePickerFileType("CSV File") { Patterns = ["*.csv"] }],
         });
@@ -900,6 +905,8 @@ public partial class DataListView : UserControl
         }
         if (note is not null)
             _vm.ShowLoadError(note);
+        // Read after the check: the list may have reloaded, and ticks stay on rows still listed.
+        var rows = tickedOnly ? _vm.SelectedRows : null;
         // A file open in Excel, or a folder that can't be written, says so above the list
         // rather than closing the app.
         try
@@ -907,7 +914,7 @@ public partial class DataListView : UserControl
             await using var stream = await file.OpenWriteAsync();
             // UTF-8 with a byte-order mark, so Excel reads names with accents correctly.
             await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-            _vm.ExportCsv(writer);
+            _vm.ExportCsv(writer, rows);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

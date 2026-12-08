@@ -36,7 +36,7 @@ public static class LogLists
         Columns =
         [
             new() { Key = F.When, Header = "When", Cell = CellKind.Date, MinWidth = 130, DefaultWidth = 160, Date = s => s.At },
-            new() { Key = F.Who, Header = "Person", Cell = CellKind.Primary, MinWidth = 200, DefaultWidth = 240, Text = s => s.User, Subtitle = s => s.Upn ?? "",
+            new() { Key = F.Who, Header = "Person", Cell = CellKind.Primary, MinWidth = 200, DefaultWidth = 240, Text = s => s.User, Subtitle = s => s.Upn ?? "", SubtitleHeader = "Address",
                 Initials = s => Display.Initials(s.User) },
             new() { Key = F.App, Header = "App", Cell = CellKind.Text, MinWidth = 140, DefaultWidth = 200, Text = s => s.App },
             new() { Key = F.Result, Header = "Result", Cell = CellKind.Badge, MinWidth = 100, DefaultWidth = 110, Badge = s => ResultBadge(s.Succeeded) },
@@ -70,7 +70,7 @@ public static class LogLists
         Columns =
         [
             new() { Key = F.When, Header = "When", Cell = CellKind.Date, MinWidth = 130, DefaultWidth = 160, Date = a => a.At },
-            new() { Key = F.Activity, Header = "Activity", Cell = CellKind.Primary, MinWidth = 200, DefaultWidth = 260, Text = a => a.Activity, Subtitle = a => a.Category,
+            new() { Key = F.Activity, Header = "Activity", Cell = CellKind.Primary, MinWidth = 200, DefaultWidth = 260, Text = a => a.Activity, Subtitle = a => a.Category, SubtitleHeader = "Category",
                 Initials = a => Display.Initials(a.Activity) },
             new() { Key = F.Who, Header = "By", Cell = CellKind.Text, MinWidth = 160, DefaultWidth = 220, Text = a => a.By ?? "" },
             new() { Key = F.Target, Header = "Target", Cell = CellKind.Text, MinWidth = 160, DefaultWidth = 240, Text = a => string.Join(", ", a.Targets) },
@@ -92,7 +92,7 @@ public static class LogLists
         Columns =
         [
             new() { Key = F.When, Header = "When", Cell = CellKind.Date, MinWidth = 130, DefaultWidth = 160, Date = e => e.At },
-            new() { Key = F.Operation, Header = "Command", Cell = CellKind.Primary, MinWidth = 200, DefaultWidth = 240, Text = e => e.Operation, Subtitle = e => e.Object ?? "",
+            new() { Key = F.Operation, Header = "Command", Cell = CellKind.Primary, MinWidth = 200, DefaultWidth = 240, Text = e => e.Operation, Subtitle = e => e.Object ?? "", SubtitleHeader = "Changed",
                 Initials = e => Display.Initials(e.Operation) },
             new() { Key = F.Who, Header = "By", Cell = CellKind.Text, MinWidth = 160, DefaultWidth = 220, Text = e => e.By ?? "" },
             new() { Key = F.Parameters, Header = "Parameters", Cell = CellKind.Text, MinWidth = 200, DefaultWidth = 360, Text = e => e.Parameters ?? "" },

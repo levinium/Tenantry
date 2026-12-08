@@ -49,7 +49,7 @@ public static class ContactList
         [
             new() { Key = F.Name, Header = "Name", Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 260,
                 Text = c => c.DisplayName,
-                Subtitle = c => c.Email,
+                Subtitle = c => c.Email, SubtitleHeader = "Email",
                 Initials = c => Display.Initials(c.DisplayName) },
             new() { Key = F.Company, Header = "Company", Cell = CellKind.Text, MinWidth = 140, DefaultWidth = 180, Text = c => c.Company },
             new() { Key = F.Lists, Header = "Lists", Cell = CellKind.Number, MinWidth = 80, DefaultWidth = 90, Number = c => c.Lists.Count },

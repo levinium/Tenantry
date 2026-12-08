@@ -176,7 +176,7 @@ public sealed partial class UsageReportsViewModel : ObservableObject
             fields.Add(new Field<UsageRow> { Key = "id", Label = "Row", Kind = FieldKind.Text, Text = r => r.Id });
         var columns = names.Where(n => n != second).Select((n, i) => n == primary
             ? new ColumnDef<UsageRow> { Key = n, Header = Label(n), Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 280, Text = r => Cell(r.Raw, n),
-                Subtitle = second is null ? null : r => Cell(r.Raw, second), Initials = r => Display.Initials(Cell(r.Raw, n) ?? "?") }
+                Subtitle = second is null ? null : r => Cell(r.Raw, second), SubtitleHeader = second is null ? null : Label(second), Initials = r => Display.Initials(Cell(r.Raw, n) ?? "?") }
             : KindOf(n) switch
             {
                 FieldKind.Date => new ColumnDef<UsageRow> { Key = n, Header = Label(n), Cell = CellKind.Date, MinWidth = 120, DefaultWidth = 140, Date = r => Date(r.Raw, n), DefaultVisible = i < 12 },

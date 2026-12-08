@@ -93,7 +93,7 @@ public static class MailSecurityLists
         Columns =
         [
             new() { Key = Q.Subject, Header = "Message", Cell = CellKind.Primary, MinWidth = 280, DefaultWidth = 380,
-                Text = m => m.Subject, Subtitle = m => $"From {m.Sender}", Initials = m => Display.Initials(m.Sender) },
+                Text = m => m.Subject, Subtitle = m => $"From {m.Sender}", SubtitleHeader = "Sender", SubtitleExport = m => m.Sender, Initials = m => Display.Initials(m.Sender) },
             new() { Key = Q.Recipients, Header = "To", Cell = CellKind.Text, MinWidth = 180, DefaultWidth = 240, Text = m => string.Join(", ", m.Recipients) },
             new() { Key = Q.Reason, Header = "Reason", Cell = CellKind.Badge, MinWidth = 150, DefaultWidth = 190, Badge = ReasonBadge },
             new() { Key = Q.Status, Header = "Status", Cell = CellKind.Badge, MinWidth = 130, DefaultWidth = 150, Badge = StatusBadge },
@@ -163,7 +163,7 @@ public static class MailSecurityLists
             // The rule's circle already shows its place in the order; the column is there for those who want it.
             new() { Key = R.Order, Header = "Order", Cell = CellKind.Number, MinWidth = 80, DefaultWidth = 90, DefaultVisible = false, Number = r => r.Priority + 1 },
             new() { Key = R.Name, Header = "Rule", Cell = CellKind.Primary, MinWidth = 260, DefaultWidth = 320,
-                Text = r => r.Name, Subtitle = r => r.Conditions.FirstOrDefault() is { } first ? $"When it {Lower(first)}" : "Every message",
+                Text = r => r.Name, SubtitleHeader = "When", Subtitle = r => r.Conditions.FirstOrDefault() is { } first ? $"When it {Lower(first)}" : "Every message",
                 Initials = r => (r.Priority + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) },
             new() { Key = R.State, Header = "State", Cell = CellKind.Badge, MinWidth = 80, DefaultWidth = 90,
                 Badge = r => r.Enabled ? (R.On, BadgeKind.Success) : (R.Off, BadgeKind.Neutral) },
@@ -255,7 +255,7 @@ public static class MailSecurityLists
         Columns =
         [
             new() { Key = L.Value, Header = "Entry", Cell = CellKind.Primary, MinWidth = 280, DefaultWidth = 360,
-                Text = e => e.Value, Subtitle = e => e.Kind == ListKind.Spoof ? $"Sent by {e.Infrastructure}" : e.Notes,
+                Text = e => e.Value, SubtitleHeader = "Notes", Subtitle = e => e.Kind == ListKind.Spoof ? $"Sent by {e.Infrastructure}" : e.Notes,
                 Initials = e => e.Kind switch { ListKind.Sender => "@", ListKind.Url => "↗", ListKind.File => "F", ListKind.IP => "IP", _ => "S" } },
             new() { Key = L.Kind, Header = "Kind", Cell = CellKind.Text, MinWidth = 140, DefaultWidth = 160, Text = e => e.KindText },
             new() { Key = L.Action, Header = "Action", Cell = CellKind.Badge, MinWidth = 100, DefaultWidth = 110,
@@ -356,7 +356,7 @@ public static class MailSecurityLists
         Columns =
         [
             new() { Key = S.Subject, Header = "Reported", Cell = CellKind.Primary, MinWidth = 260, DefaultWidth = 360,
-                Text = s => s.Subject, Subtitle = s => s.Sender is { } from ? $"From {from}" : KindOf(s), Initials = s => Display.Initials(s.Sender ?? s.Subject) },
+                Text = s => s.Subject, Subtitle = s => s.Sender is { } from ? $"From {from}" : KindOf(s), SubtitleHeader = "Sender", SubtitleExport = s => s.Sender, Initials = s => Display.Initials(s.Sender ?? s.Subject) },
             new() { Key = S.Category, Header = "Reported As", Cell = CellKind.Badge, MinWidth = 120, DefaultWidth = 140, Badge = CategoryBadge },
             new() { Key = S.Result, Header = "Microsoft Says", Cell = CellKind.Badge, MinWidth = 140, DefaultWidth = 170, Badge = ResultBadge },
             new() { Key = S.Reporter, Header = "Reported By", Cell = CellKind.Text, MinWidth = 160, DefaultWidth = 220, Text = s => s.CreatedBy },
@@ -420,7 +420,7 @@ public static class MailSecurityLists
         Columns =
         [
             new() { Key = P.Spoofed, Header = "Sending As", Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 280,
-                Text = s => s.SpoofedUser, Subtitle = s => $"From {s.Infrastructure}", Initials = s => Display.Initials(s.SpoofedUser) },
+                Text = s => s.SpoofedUser, Subtitle = s => $"From {s.Infrastructure}", SubtitleHeader = "Sending Infrastructure", SubtitleExport = s => s.Infrastructure, Initials = s => Display.Initials(s.SpoofedUser) },
             new() { Key = P.Type, Header = "Whose Domain", Cell = CellKind.Text, MinWidth = 130, DefaultWidth = 150, Text = s => s.IsInternal ? P.Own : P.Other },
             new() { Key = P.Verdict, Header = "Microsoft's Verdict", Cell = CellKind.Badge, MinWidth = 150, DefaultWidth = 180,
                 Badge = s => s.IsAllowed ? (P.Allowed, BadgeKind.Success) : (P.Blocked, BadgeKind.Warning) },
@@ -503,7 +503,7 @@ public static class MailSecurityLists
         Columns =
         [
             new() { Key = A.Domain, Header = "Domain", Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 280,
-                Text = d => d.Name, Subtitle = d => d.IsDefault || d.IsInitial ? DomainKind(d) : "", Initials = d => Display.Initials(d.Name) },
+                Text = d => d.Name, SubtitleHeader = "Domain Role", Subtitle = d => d.IsDefault || d.IsInitial ? DomainKind(d) : "", Initials = d => Display.Initials(d.Name) },
             new() { Key = A.State, Header = "Overall", Cell = CellKind.Badge, MinWidth = 130, DefaultWidth = 150, Badge = d => (StateOf(d.Worst), KindOf(d.Worst)) },
             new() { Key = A.Spf, Header = "SPF", Cell = CellKind.Badge, MinWidth = 120, DefaultWidth = 160, Badge = d => CheckBadge(d, "SPF") },
             new() { Key = A.Dkim, Header = "DKIM", Cell = CellKind.Badge, MinWidth = 120, DefaultWidth = 160, Badge = d => CheckBadge(d, "DKIM") },
@@ -565,7 +565,7 @@ public static class MailSecurityLists
         Columns =
         [
             new() { Key = N.Name, Header = "Connector", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 320,
-                Text = c => c.Name, Subtitle = c => c.Comment ?? "", Initials = c => Display.Initials(c.Name) },
+                Text = c => c.Name, Subtitle = c => c.Comment ?? "", SubtitleHeader = "Comment", Initials = c => Display.Initials(c.Name) },
             new() { Key = N.Direction, Header = "Direction", Cell = CellKind.Text, MinWidth = 150, DefaultWidth = 180, Text = c => c.Direction },
             new() { Key = N.State, Header = "State", Cell = CellKind.Badge, MinWidth = 80, DefaultWidth = 100,
                 Badge = c => c.Enabled ? (N.On, BadgeKind.Success) : (N.Off, BadgeKind.Neutral) },
@@ -642,7 +642,7 @@ public static class MailSecurityLists
         Columns =
         [
             new() { Key = T.Subject, Header = "Message", Cell = CellKind.Primary, MinWidth = 280, DefaultWidth = 380,
-                Text = m => m.Subject, Subtitle = m => $"From {m.Sender}", Initials = m => Display.Initials(m.Sender) },
+                Text = m => m.Subject, Subtitle = m => $"From {m.Sender}", SubtitleHeader = "Sender", SubtitleExport = m => m.Sender, Initials = m => Display.Initials(m.Sender) },
             new() { Key = T.Recipient, Header = "To", Cell = CellKind.Text, MinWidth = 180, DefaultWidth = 240, Text = m => m.Recipient },
             new() { Key = T.Status, Header = "Status", Cell = CellKind.Badge, MinWidth = 130, DefaultWidth = 150, Badge = TraceBadge },
             new() { Key = T.Received, Header = "Received", Cell = CellKind.Date, MinWidth = 130, DefaultWidth = 150, Date = m => m.Received },

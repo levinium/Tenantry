@@ -71,6 +71,8 @@ public static class GroupList
             new() { Key = F.Name, Header = "Name", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300,
                 Text = g => g.DisplayName,
                 Subtitle = g => g.Mail ?? g.Description,
+                // The screen falls back to the description; the file keeps the two apart.
+                SubtitleHeader = "Email", SubtitleExport = g => g.Mail,
                 Initials = g => Display.Initials(g.DisplayName) },
             new() { Key = F.Type, Header = "Type", Cell = CellKind.Badge, MinWidth = 150, DefaultWidth = 180, Badge = g => TypeBadge(g.Kind) },
             new() { Key = F.Members, Header = "Members", Cell = CellKind.Number, MinWidth = 100, DefaultWidth = 110, Number = g => g.Members.Count },

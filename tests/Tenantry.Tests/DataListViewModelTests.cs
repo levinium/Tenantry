@@ -376,10 +376,36 @@ public class DataListViewModelTests
         list.ExportCsv(writer);
         var lines = writer.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal("Name,Name (detail),Department,Job Title,Status,Type,Licenses,Last Sign-In", lines[0]);
+        Assert.Equal("Name,Address,Department,Job Title,Status,Type,Licenses,Last Sign-In", lines[0]);
         Assert.Equal(2, lines.Length);
         // Commas inside values are quoted; empty department, title, licenses and sign-in stay empty.
         Assert.Equal("\"Guest, Pat\",\"guest, pat@contoso.example\",,,Active,Guest,,", lines[1]);
+    }
+
+    [Fact]
+    public async Task Csv_export_of_ticked_rows_writes_only_those()
+    {
+        var (list, _) = await Loaded();
+        Assert.False(list.HasTicked);
+        Assert.Equal($"Save All {list.Rows.Count} Rows as a CSV File…", list.SaveAllText);
+
+        // One tick is only the row being looked at, so Export doesn't offer it as a choice.
+        list.SelectedRows = [list.Rows[0]];
+        Assert.False(list.HasTicked);
+
+        list.SelectedRows = [list.Rows[1], list.Rows[3]];
+        Assert.True(list.HasTicked);
+        Assert.Equal("Save the 2 Ticked Rows as a CSV File…", list.SaveTickedText);
+
+        using var writer = new StringWriter();
+        list.ExportCsv(writer, list.SelectedRows);
+        var lines = writer.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Equal(3, lines.Length);
+        Assert.StartsWith("Name,", lines[0]);
+        Assert.StartsWith(list.Columns[0].Text(list.Rows[1]), lines[1].TrimStart('"'));
+        Assert.StartsWith(list.Columns[0].Text(list.Rows[3]), lines[2].TrimStart('"'));
+        Assert.Contains("-ticked-", list.SuggestedTickedExportName);
     }
 
     [Fact]

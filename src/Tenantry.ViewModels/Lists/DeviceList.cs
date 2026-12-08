@@ -74,7 +74,7 @@ public static class DeviceList
         [
             new() { Key = F.Name, Header = "Name", Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 260,
                 Text = d => d.Name,
-                Subtitle = Describe,
+                Subtitle = Describe, SubtitleHeader = "Model and System",
                 // The platform at a glance, not the name's initials ("AI" for "Abbey's iPhone").
                 Initials = d => d.Platform switch { "Windows" => "W", "macOS" => "M", "iOS/iPadOS" => "i", "Android" => "A", "Linux" => "L", _ => "?" } },
             new() { Key = F.User, Header = "Primary User", Cell = CellKind.Text, MinWidth = 160, DefaultWidth = 190, Text = d => d.UserName, EmptyText = "No User" },

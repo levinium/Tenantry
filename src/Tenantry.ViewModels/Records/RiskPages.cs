@@ -88,7 +88,7 @@ public static class RiskLists
         Preview = preview,
         Columns =
         [
-            new() { Key = F.Name, Header = "Person", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300, Text = u => u.Name, Subtitle = u => u.Upn ?? "",
+            new() { Key = F.Name, Header = "Person", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300, Text = u => u.Name, Subtitle = u => u.Upn ?? "", SubtitleHeader = "Address",
                 Initials = u => Display.Initials(u.Name) },
             new() { Key = F.Level, Header = "Risk Level", Cell = CellKind.Badge, MinWidth = 110, DefaultWidth = 120, Badge = u => LevelBadge(u.Level) },
             new() { Key = F.State, Header = "Risk State", Cell = CellKind.Text, MinWidth = 140, DefaultWidth = 180, Text = u => Risk.StateName(u.State) },
@@ -116,7 +116,7 @@ public static class RiskLists
         Columns =
         [
             new() { Key = F.Event, Header = "Detection", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300, Text = d => Risk.EventName(d.EventType),
-                Subtitle = d => d.UserName, Initials = d => Display.Initials(d.UserName) },
+                Subtitle = d => d.UserName, SubtitleHeader = "Person", Initials = d => Display.Initials(d.UserName) },
             new() { Key = F.Level, Header = "Risk Level", Cell = CellKind.Badge, MinWidth = 110, DefaultWidth = 120, Badge = d => LevelBadge(d.Level) },
             new() { Key = F.Detected, Header = "Detected", Cell = CellKind.Date, MinWidth = 130, DefaultWidth = 150, Date = d => d.Detected },
             new() { Key = F.Location, Header = "Location", Cell = CellKind.Text, MinWidth = 140, DefaultWidth = 200, Text = d => d.Location ?? "" },
@@ -139,7 +139,7 @@ public static class RiskLists
         Preview = preview,
         Columns =
         [
-            new() { Key = F.Name, Header = "App", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300, Text = a => a.Name, Subtitle = a => a.AppId,
+            new() { Key = F.Name, Header = "App", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300, Text = a => a.Name, Subtitle = a => a.AppId, SubtitleHeader = "App ID",
                 Initials = a => Display.Initials(a.Name) },
             new() { Key = F.Level, Header = "Risk Level", Cell = CellKind.Badge, MinWidth = 110, DefaultWidth = 120, Badge = a => LevelBadge(a.Level) },
             new() { Key = F.State, Header = "Risk State", Cell = CellKind.Text, MinWidth = 140, DefaultWidth = 180, Text = a => Risk.StateName(a.State) },

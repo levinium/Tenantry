@@ -106,7 +106,7 @@ public static class ChangeLogList
         [
             new() { Key = When, Header = "When", Cell = CellKind.Date, MinWidth = 130, DefaultWidth = 160, Date = e => e.At },
             new() { Key = Object, Header = "Changed", Cell = CellKind.Primary, MinWidth = 200, DefaultWidth = 260, Text = e => e.Change.Target.Name,
-                Subtitle = e => KindText(e.Change.Target.Kind), Initials = e => Display.Initials(e.Change.Target.Name) },
+                Subtitle = e => KindText(e.Change.Target.Kind), SubtitleHeader = "What It Is", Initials = e => Display.Initials(e.Change.Target.Name) },
             new() { Key = Change, Header = "Change", Cell = CellKind.Text, MinWidth = 160, DefaultWidth = 240, Text = e => e.Change.Label },
             new() { Key = After, Header = "To", Cell = CellKind.Text, MinWidth = 160, DefaultWidth = 260, Text = e => e.Change.After },
             new() { Key = Outcome, Header = "Outcome", Cell = CellKind.Badge, MinWidth = 110, DefaultWidth = 160, Badge = e => OutcomeBadge(e.Outcome) },

@@ -57,7 +57,7 @@ namespace Tenantry.ViewModels.Records
             Preview = preview,
             Columns =
             [
-                new() { Key = F.Name, Header = "Policy", Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 280, Text = p => p.Name, Subtitle = p => p.Comment ?? "",
+                new() { Key = F.Name, Header = "Policy", Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 280, Text = p => p.Name, Subtitle = p => p.Comment ?? "", SubtitleHeader = "Description",
                     Initials = p => Display.Initials(p.Name) },
                 new() { Key = F.Status, Header = "Status", Cell = CellKind.Badge, MinWidth = 110, DefaultWidth = 150, Badge = PolicyBadge },
                 new() { Key = F.Kind, Header = "Kind", Cell = CellKind.Text, MinWidth = 120, DefaultWidth = 150, Text = p => F.KindText(p.Kind) },
@@ -79,7 +79,7 @@ namespace Tenantry.ViewModels.Records
             Preview = preview,
             Columns =
             [
-                new() { Key = F.Name, Header = "Label", Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 260, Text = l => l.Name, Subtitle = l => l.Comment ?? "",
+                new() { Key = F.Name, Header = "Label", Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 260, Text = l => l.Name, Subtitle = l => l.Comment ?? "", SubtitleHeader = "Description",
                     Initials = l => Display.Initials(l.Name) },
                 new() { Key = F.Kind, Header = "Kind", Cell = CellKind.Badge, MinWidth = 110, DefaultWidth = 150,
                     Badge = l => (l.KindText, l.IsRecord ? BadgeKind.Info : BadgeKind.Neutral) },
@@ -100,7 +100,7 @@ namespace Tenantry.ViewModels.Records
             Preview = preview,
             Columns =
             [
-                new() { Key = F.Name, Header = "Scope", Cell = CellKind.Primary, MinWidth = 200, DefaultWidth = 260, Text = s => s.Name, Subtitle = s => s.Comment ?? "",
+                new() { Key = F.Name, Header = "Scope", Cell = CellKind.Primary, MinWidth = 200, DefaultWidth = 260, Text = s => s.Name, Subtitle = s => s.Comment ?? "", SubtitleHeader = "Description",
                     Initials = s => Display.Initials(s.Name) },
                 new() { Key = F.Type, Header = "Of", Cell = CellKind.Text, MinWidth = 90, DefaultWidth = 110, Text = s => F.ScopeType(s.LocationType) },
                 new() { Key = F.What, Header = "Query", Cell = CellKind.Text, MinWidth = 220, DefaultWidth = 400, Text = s => s.Query ?? "" },

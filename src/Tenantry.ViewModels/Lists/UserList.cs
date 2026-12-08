@@ -86,6 +86,7 @@ public static class UserList
         [
             new() { Key = F.Name, Header = "Name", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 290,
                 Text = u => u.DisplayName,
+                SubtitleHeader = "Address",
                 Subtitle = u => u.Kind == UserKind.Guest && u.Mail is { Length: > 0 } m ? m : u.UserPrincipalName,
                 Initials = u => Display.Initials(u.DisplayName) },
             new() { Key = F.Department, Header = "Department", Cell = CellKind.Text, MinWidth = 140, DefaultWidth = 170, Text = u => u.Department },

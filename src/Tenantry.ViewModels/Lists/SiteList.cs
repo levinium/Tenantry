@@ -83,7 +83,7 @@ public static class SiteList
     {
         Key = F.Title, Header = header, Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300,
         Text = s => s.Title,
-        Subtitle = s => s.Url,
+        Subtitle = s => s.Url, SubtitleHeader = "URL",
         Initials = s => Display.Initials(s.Title),
     };
 

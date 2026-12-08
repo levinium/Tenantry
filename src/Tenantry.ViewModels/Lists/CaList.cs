@@ -45,7 +45,7 @@ public static class CaList
         Columns =
         [
             new() { Key = F.Name, Header = "Policy", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300,
-                Text = p => p.Policy.Name, Subtitle = p => p.Apps is { Length: > 0 } apps ? $"Apps: {apps}" : "", Initials = p => Display.Initials(p.Policy.Name) },
+                Text = p => p.Policy.Name, Subtitle = p => p.Apps is { Length: > 0 } apps ? $"Apps: {apps}" : "", SubtitleHeader = "Apps", SubtitleExport = p => p.Apps, Initials = p => Display.Initials(p.Policy.Name) },
             new() { Key = F.State, Header = "State", Cell = CellKind.Badge, MinWidth = 110, DefaultWidth = 120, Badge = p => StateBadge(p.Policy) },
             new() { Key = F.Who, Header = "Who", Cell = CellKind.Text, MinWidth = 180, DefaultWidth = 240, Text = p => p.Who },
             new() { Key = F.Requires, Header = "Then", Cell = CellKind.Text, MinWidth = 200, DefaultWidth = 280, Text = p => p.Requires },

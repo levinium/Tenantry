@@ -33,7 +33,7 @@ public static class FoundFileList
         Columns =
         [
             new() { Key = F.Name, Header = "Name", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 320,
-                Text = f => f.Name, Subtitle = f => f.Path, Initials = f => F.TypeOf(f) is var t && t.Length > 0 ? t[..Math.Min(2, t.Length)].ToUpperInvariant() : "?" },
+                Text = f => f.Name, Subtitle = f => f.Path, SubtitleHeader = "Path", Initials = f => F.TypeOf(f) is var t && t.Length > 0 ? t[..Math.Min(2, t.Length)].ToUpperInvariant() : "?" },
             // Only what's out of place is named: a column of "In Its Library" says nothing.
             new() { Key = F.Status, Header = "Where It Is", Cell = CellKind.Text, MinWidth = 120, DefaultWidth = 190, Text = f => f.BinText },
             new() { Key = F.Place, Header = "Site or OneDrive", Cell = CellKind.Text, MinWidth = 160, DefaultWidth = 220, Text = f => f.PlaceTitle },

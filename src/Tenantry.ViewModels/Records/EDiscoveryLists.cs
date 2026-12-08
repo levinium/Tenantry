@@ -44,7 +44,7 @@ public static class EdLists
         Preview = preview,
         Columns =
         [
-            new() { Key = F.Name, Header = "Case", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 320, Text = c => c.Name, Subtitle = c => c.Description ?? "",
+            new() { Key = F.Name, Header = "Case", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 320, Text = c => c.Name, Subtitle = c => c.Description ?? "", SubtitleHeader = "Description",
                 Initials = c => Display.Initials(c.Name) },
             new() { Key = F.Status, Header = "Status", Cell = CellKind.Badge, MinWidth = 100, DefaultWidth = 110, Badge = CaseBadge },
             new() { Key = F.Modified, Header = "Last Changed", Cell = CellKind.Date, MinWidth = 130, DefaultWidth = 150, Date = c => c.Modified },
@@ -70,7 +70,7 @@ public static class EdLists
         Preview = preview,
         Columns =
         [
-            new() { Key = F.Name, Header = "Search", Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 280, Text = s => s.Name, Subtitle = s => s.Description ?? "",
+            new() { Key = F.Name, Header = "Search", Cell = CellKind.Primary, MinWidth = 220, DefaultWidth = 280, Text = s => s.Name, Subtitle = s => s.Description ?? "", SubtitleHeader = "Description",
                 Initials = s => Display.Initials(s.Name) },
             new() { Key = F.Case, Header = "Case", Cell = CellKind.Text, MinWidth = 160, DefaultWidth = 220, Text = s => s.CaseName ?? F.NoCase },
             new() { Key = F.Status, Header = "Status", Cell = CellKind.Badge, MinWidth = 100, DefaultWidth = 110, Badge = s => SearchBadge(s.Status) },

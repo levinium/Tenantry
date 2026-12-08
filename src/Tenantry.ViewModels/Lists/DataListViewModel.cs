@@ -86,13 +86,24 @@ public sealed partial class DataListViewModel : TabViewModel
     // ---- Rows and counts ------------------------------------------------------------------
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CountText), nameof(IsEmpty), nameof(SelectAllTip), nameof(PreviewPrompt), nameof(AllRowsTicked), nameof(AllTickedText), nameof(CopyAllText))]
+    [NotifyPropertyChangedFor(nameof(CountText), nameof(IsEmpty), nameof(SelectAllTip), nameof(PreviewPrompt), nameof(AllRowsTicked), nameof(AllTickedText), nameof(CopyAllText),
+        nameof(SaveAllText))]
     public partial IReadOnlyList<object> Rows { get; private set; }
 
-    /// <summary>The Export menu's copy entries: every row shown, or only the ticked ones.</summary>
+    /// <summary>The Export menu's entries: every row shown, or only the ticked ones.</summary>
     public string CopyAllText => Rows.Count == 1 ? "Copy the Row as a Table" : $"Copy All {Rows.Count:N0} Rows as a Table";
 
     public string CopyTickedText => $"Copy the {SelectedRows.Count:N0} Ticked Rows as a Table";
+
+    public string SaveAllText => Rows.Count == 1 ? "Save the Row as a CSV File…" : $"Save All {Rows.Count:N0} Rows as a CSV File…";
+
+    public string SaveTickedText => $"Save the {SelectedRows.Count:N0} Ticked Rows as a CSV File…";
+
+    /// <summary>
+    /// Two or more rows ticked, on any list (with or without a selection panel), so Export offers
+    /// the ticked rows alone. One tick is only the row being looked at: a click ticks it.
+    /// </summary>
+    public bool HasTicked => SelectedRows.Count > 1;
 
     /// <summary>What the empty preview pane says: pick a row, or that there's nothing to pick yet.</summary>
     public string PreviewPrompt => Rows.Count == 0 ? "Nothing to show yet: once the list has rows, choose one to see its details here." : "Select a row to see its details here.";
@@ -105,7 +116,7 @@ public sealed partial class DataListViewModel : TabViewModel
     /// <summary>Every checked row (the grid's selection); the preview follows <see cref="SelectedRow"/>.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectionCount), nameof(HasSelection), nameof(IsPaneVisible), nameof(PaneTitle), nameof(CanExpandPreview), nameof(ShowOpenRecord),
-        nameof(AllRowsTicked), nameof(AllTickedText), nameof(CopyTickedText))]
+        nameof(AllRowsTicked), nameof(AllTickedText), nameof(CopyTickedText), nameof(SaveTickedText), nameof(HasTicked))]
     public partial IReadOnlyList<object> SelectedRows { get; set; } = [];
 
     public int SelectionCount => SelectedRows.Count;
@@ -1206,18 +1217,36 @@ public sealed partial class DataListViewModel : TabViewModel
     /// </summary>
     public string TableText(IEnumerable<object> rows)
     {
+        var text = new System.Text.StringBuilder();
+        foreach (var cells in Table(rows))
+        {
+            if (text.Length > 0)
+                text.Append('\n');
+            text.Append(string.Join('\t', cells.Select(TableCell)));
+        }
+        return text.ToString();
+    }
+
+    /// <summary>
+    /// The headings, then one line of cells per row, for an export or a copied table. The name
+    /// column's second line gets its own column, headed by what it holds ("Email"), when any
+    /// row has one and no visible column already shows the same thing.
+    /// </summary>
+    IEnumerable<IReadOnlyList<string>> Table(IEnumerable<object> rows)
+    {
         var list = rows as IReadOnlyCollection<object> ?? rows.ToArray();
         var columns = Columns.Where(c => c.IsVisible).ToArray();
-        var details = columns.Where(c => c.Cell == CellKind.Primary && list.Any(r => !string.IsNullOrEmpty(c.Subtitle(r)))).ToHashSet();
-        var text = new System.Text.StringBuilder();
+        var shown = columns.Select(c => c.Header).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var details = columns.Where(c => c.Cell == CellKind.Primary && !shown.Contains(c.DetailHeader)
+            && list.Any(r => !string.IsNullOrEmpty(c.Detail(r)))).ToHashSet();
         var headers = new List<string>();
         foreach (var c in columns)
         {
             headers.Add(c.Header);
             if (details.Contains(c))
-                headers.Add(c.Header + " (detail)");
+                headers.Add(c.DetailHeader);
         }
-        text.Append(string.Join('\t', headers.Select(TableCell)));
+        yield return headers;
         foreach (var row in list)
         {
             var cells = new List<string>();
@@ -1225,11 +1254,10 @@ public sealed partial class DataListViewModel : TabViewModel
             {
                 cells.Add(c.Cell == CellKind.Primary ? c.Text(row) ?? "" : c.Plain(row));
                 if (details.Contains(c))
-                    cells.Add(c.Subtitle(row) ?? "");
+                    cells.Add(c.Detail(row) ?? "");
             }
-            text.Append('\n').Append(string.Join('\t', cells.Select(TableCell)));
+            yield return cells;
         }
-        return text.ToString();
     }
 
     /// <summary>What Ctrl+C copies: the ticked rows as a table, or the one selected row.</summary>
@@ -1238,36 +1266,19 @@ public sealed partial class DataListViewModel : TabViewModel
 
     static string TableCell(string value) => Core.Lists.Csv.Inert(value.Replace("\r\n", " ").Replace('\n', ' ').Replace('\t', ' '));
 
-    /// <summary>The rows on screen, visible columns in order, as CSV (RFC 4180 quoting).</summary>
-    public void ExportCsv(TextWriter writer)
+    /// <summary>
+    /// Rows as CSV (RFC 4180 quoting), visible columns in order: every row the list shows, or
+    /// only <paramref name="rows"/> (the ticked ones), kept in the list's order.
+    /// </summary>
+    public void ExportCsv(TextWriter writer, IEnumerable<object>? rows = null)
     {
-        var columns = Columns.Where(c => c.IsVisible).ToArray();
-        var headers = new List<string>();
-        foreach (var c in columns)
-        {
-            headers.Add(c.Header);
-            if (c.Cell == CellKind.Primary)
-                headers.Add(c.Header + " (detail)");
-        }
-        writer.WriteLine(string.Join(',', headers.Select(Csv)));
-        foreach (var row in Rows)
-        {
-            var cells = new List<string>();
-            foreach (var c in columns)
-            {
-                if (c.Cell == CellKind.Primary)
-                {
-                    cells.Add(c.Text(row) ?? "");
-                    cells.Add(c.Subtitle(row) ?? "");
-                }
-                else
-                    cells.Add(c.Plain(row));
-            }
+        foreach (var cells in Table(rows ?? Rows))
             writer.WriteLine(string.Join(',', cells.Select(Csv)));
-        }
     }
 
     public string SuggestedExportName => $"{_source.Key}-{_now():yyyy-MM-dd}.csv";
+
+    public string SuggestedTickedExportName => $"{_source.Key}-ticked-{_now():yyyy-MM-dd}.csv";
 
     /// <summary>One CSV cell: quoted when it must be (RFC 4180), and never a spreadsheet formula.</summary>
     public static string Csv(string value)

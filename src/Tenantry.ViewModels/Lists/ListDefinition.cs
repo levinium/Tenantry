@@ -32,6 +32,19 @@ public sealed class ColumnDef<T>
 
     public Func<T, string?>? Text { get; init; }
     public Func<T, string?>? Subtitle { get; init; }
+
+    /// <summary>
+    /// What the name column's second line holds ("Email", "URL"): its column heading when the
+    /// list is exported or copied as a table. Without one it reads "Name (detail)".
+    /// </summary>
+    public string? SubtitleHeader { get; init; }
+
+    /// <summary>
+    /// The second line as exported, where the screen mixes or decorates it (a group's email,
+    /// not "email or else description"; a sender, not "From sender"). Defaults to <see cref="Subtitle"/>.
+    /// </summary>
+    public Func<T, string?>? SubtitleExport { get; init; }
+
     public Func<T, string>? Initials { get; init; }
     public Func<T, (string Text, BadgeKind Kind)>? Badge { get; init; }
     public Func<T, IReadOnlyList<string>>? Badges { get; init; }

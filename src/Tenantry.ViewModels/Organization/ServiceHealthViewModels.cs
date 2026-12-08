@@ -73,7 +73,7 @@ public static class ServiceHealthLists
         Columns =
         [
             new() { Key = I.Title, Header = "Issue", Cell = CellKind.Primary, MinWidth = 280, DefaultWidth = 420,
-                Text = i => i.Title, Subtitle = i => $"{i.Service}{(i.Feature is { Length: > 0 } f ? " · " + f : "")} · {i.Id}", Initials = i => Display.Initials(i.Service) },
+                Text = i => i.Title, SubtitleHeader = "Service and ID", Subtitle = i => $"{i.Service}{(i.Feature is { Length: > 0 } f ? " · " + f : "")} · {i.Id}", Initials = i => Display.Initials(i.Service) },
             new() { Key = I.Status, Header = "Status", Cell = CellKind.Badge, MinWidth = 130, DefaultWidth = 160, Badge = StatusBadge },
             new() { Key = I.Kind, Header = "Kind", Cell = CellKind.Text, MinWidth = 90, DefaultWidth = 100, Text = i => i.KindText },
             new() { Key = I.Updated, Header = "Updated", Cell = CellKind.Date, MinWidth = 120, DefaultWidth = 140, Date = i => i.Modified },
@@ -166,7 +166,7 @@ public static class ServiceHealthLists
         Columns =
         [
             new() { Key = M.Title, Header = "Post", Cell = CellKind.Primary, MinWidth = 300, DefaultWidth = 460,
-                Text = m => m.IsRead ? m.Title : "● " + m.Title, Subtitle = m => $"{string.Join(", ", m.Services)} · {m.Id}",
+                Text = m => m.IsRead ? m.Title : "● " + m.Title, Subtitle = m => $"{string.Join(", ", m.Services)} · {m.Id}", SubtitleHeader = "Services and ID",
                 Initials = m => Display.Initials(m.Services.FirstOrDefault() ?? m.Title) },
             new() { Key = M.Category, Header = "Category", Cell = CellKind.Text, MinWidth = 140, DefaultWidth = 170, Text = m => m.CategoryText },
             new() { Key = M.Severity, Header = "Severity", Cell = CellKind.Badge, MinWidth = 100, DefaultWidth = 110, Badge = SeverityBadge },

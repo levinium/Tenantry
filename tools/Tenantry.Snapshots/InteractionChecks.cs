@@ -990,6 +990,23 @@ static class InteractionChecks
                 var expected = GroupPeopleEditor.ExportEntries(leadership).Count + GroupPeopleEditor.ExportEntries(allStaff).Count;
                 Expect(both.Count == 1 + expected && both.Skip(1).Select(r => r[0]).Distinct().Count() == 2, $"everyone from both ({both.Count - 1} of {expected})");
                 bulkFlyout.Hide();
+                Settle();
+
+                // The list's own Export offers the ticked rows alone, beside all of them.
+                var listExport = FindButton(window, b => b.Name == "ExportButton" && b.Flyout is MenuFlyout && b.IsEffectivelyVisible);
+                Click(window, listExport);
+                var menu = (MenuFlyout)listExport.Flyout!;
+                var headers = menu.Items.OfType<MenuItem>().Where(m => m.IsVisible).Select(m => m.Header as string).ToList();
+                Expect(headers.Contains($"Save All {main.Groups.Rows.Count:N0} Rows as a CSV File…") && headers.Contains("Save the 2 Ticked Rows as a CSV File…")
+                    && headers.Contains("Copy the 2 Ticked Rows as a Table"), "the list's Export offers all rows or the 2 ticked: " + string.Join(", ", headers));
+                using (var ticked = new StringWriter())
+                {
+                    main.Groups.ExportCsv(ticked, main.Groups.SelectedRows);
+                    var file = Tenantry.Core.Lists.Csv.Read(ticked.ToString());
+                    Expect(file[0][1] == "Email", $"the address column is headed Email ({file[0][1]})");
+                    Expect(file.Count == 3 && file.Skip(1).Select(r => r[0]).Order().SequenceEqual(["All Staff", "Leadership"]), $"the ticked file has the 2 groups ({file.Count - 1} rows)");
+                }
+                menu.Hide();
             }
             finally
             {

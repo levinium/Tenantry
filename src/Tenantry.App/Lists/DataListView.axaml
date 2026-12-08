@@ -182,20 +182,23 @@
                 </Flyout>
               </Button.Flyout>
             </Button>
-            <Button x:Name="ExportButton" Classes="tb quiet" ToolTip.Tip="Export: save the rows and columns shown as a CSV file, or copy them to paste into Excel or an email">
+            <Button x:Name="ExportButton" Classes="tb quiet" ToolTip.Tip="Export: save the rows shown, or only the ticked ones, as a CSV file, or copy them to paste into Excel or an email">
               <StackPanel Orientation="Horizontal" Spacing="7">
                 <ic:FluentIcon Icon="ArrowDownload" FontSize="16" />
                 <TextBlock Text="Export" />
               </StackPanel>
               <Button.Flyout>
                 <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                  <MenuItem Header="Save as a CSV File…" Click="OnExport">
+                  <MenuItem Header="{Binding SaveAllText}" Click="OnExport">
+                    <MenuItem.Icon><ic:FluentIcon Icon="ArrowDownload" FontSize="14" /></MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem Header="{Binding SaveTickedText}" Click="OnExportTicked" IsVisible="{Binding HasTicked}">
                     <MenuItem.Icon><ic:FluentIcon Icon="ArrowDownload" FontSize="14" /></MenuItem.Icon>
                   </MenuItem>
                   <MenuItem Header="{Binding CopyAllText}" Click="OnCopyAll">
                     <MenuItem.Icon><ic:FluentIcon Icon="Copy" FontSize="14" /></MenuItem.Icon>
                   </MenuItem>
-                  <MenuItem Header="{Binding CopyTickedText}" Click="OnCopyTicked" IsVisible="{Binding HasSelection}">
+                  <MenuItem Header="{Binding CopyTickedText}" Click="OnCopyTicked" IsVisible="{Binding HasTicked}">
                     <MenuItem.Icon><ic:FluentIcon Icon="Copy" FontSize="14" /></MenuItem.Icon>
                   </MenuItem>
                 </MenuFlyout>

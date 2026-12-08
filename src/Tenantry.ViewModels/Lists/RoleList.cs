@@ -54,7 +54,7 @@ public static class RoleList
         Columns =
         [
             new() { Key = F.Name, Header = "Role", Cell = CellKind.Primary, MinWidth = 240, DefaultWidth = 300,
-                Text = r => r.Role.Name, Subtitle = r => r.Role.Description, Initials = r => Display.Initials(r.Role.Name) },
+                Text = r => r.Role.Name, Subtitle = r => r.Role.Description, SubtitleHeader = "Description", Initials = r => Display.Initials(r.Role.Name) },
             new() { Key = F.Privileged, Header = "Privileged", Cell = CellKind.Badge, MinWidth = 110, DefaultWidth = 120,
                 Badge = r => PrivilegedBadge(r) ?? ("", BadgeKind.Neutral) },
             new() { Key = F.Active, Header = "Active", Cell = CellKind.Number, MinWidth = 80, DefaultWidth = 90, Number = r => r.Active },
