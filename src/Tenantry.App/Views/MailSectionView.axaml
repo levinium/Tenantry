@@ -167,6 +167,47 @@
           </Border>
         </Grid>
 
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding HasSettings}">
+          <!-- Sent Items: copies of what others send from this mailbox -->
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <ic:FluentIcon Icon="Send" FontSize="18" Foreground="{DynamicResource Accent}" />
+                <TextBlock Classes="h3" Text="Sent Items" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Classes="caption" TextWrapping="Wrap"
+                         Text="When someone sends from this mailbox, a copy can also go to this mailbox's Sent Items, so everyone with access sees what was sent. Otherwise it's only in the sender's own Sent Items." />
+              <StackPanel Spacing="6" IsEnabled="{Binding CanEdit}">
+                <CheckBox IsChecked="{Binding CopySentAs}" ToolTip.Tip="Ticking or unticking adds the change to Pending Changes">
+                  <TextBlock TextWrapping="Wrap" Text="Keep a copy of mail sent as this mailbox" />
+                </CheckBox>
+                <CheckBox IsChecked="{Binding CopySentOnBehalf}" ToolTip.Tip="Ticking or unticking adds the change to Pending Changes">
+                  <TextBlock TextWrapping="Wrap" Text="Keep a copy of mail sent on behalf of this mailbox" />
+                </CheckBox>
+              </StackPanel>
+              <TextBlock Classes="pendingtext" Text="{Binding SentItemsPendingText}" IsVisible="{Binding HasSentItemsPending}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <!-- MailTip: what Outlook shows to anyone writing to this mailbox -->
+          <Border Grid.Column="1" Classes="card">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <ic:FluentIcon Icon="Info" FontSize="18" Foreground="{DynamicResource Accent}" />
+                <TextBlock Classes="h3" Text="MailTip" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Classes="caption" TextWrapping="Wrap"
+                         Text="A note Outlook shows to anyone writing to this mailbox, before they send. Leave it empty for none." />
+              <TextBlock Classes="value" Text="{Binding MailTipText}" TextWrapping="Wrap" />
+              <TextBox Text="{Binding MailTipDraft, UpdateSourceTrigger=LostFocus}" c:EditCommit.EnterUpdates="True" IsEnabled="{Binding CanEdit}"
+                       TextWrapping="Wrap" MaxLength="400" PlaceholderText="For example: Replies come from the team within one working day."
+                       ToolTip.Tip="Up to 175 characters; it goes to Pending Changes when you click away" />
+              <TextBlock Classes="error" Text="{Binding MailTipError}" IsVisible="{Binding HasMailTipError}" TextWrapping="Wrap" />
+              <TextBlock Classes="pendingtext" Text="{Binding MailTipPendingText}" IsVisible="{Binding HasMailTipPending}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
         <!-- Automatic replies -->
         <Border Classes="card">
           <StackPanel Spacing="12">

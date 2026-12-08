@@ -201,6 +201,7 @@ public sealed partial class GraphUserRecords(GraphClient graph, IEntityStore sto
         "IssueWarningQuota", "RecipientLimits", "MaxSendSize", "MaxReceiveSize", "RequireSenderAuthenticationEnabled",
         "AcceptMessagesOnlyFromSendersOrMembers", "AutoExpandingArchiveEnabled", "LitigationHoldDuration", "LitigationHoldDate",
         "LitigationHoldOwner", "RetentionComment", "RetentionPolicy",
+        "MessageCopyForSentAsEnabled", "MessageCopyForSendOnBehalfEnabled", "MailTip",
     ];
 
     /// <summary>Email apps, the organization's SMTP-sending default and the retention policies; each optional.</summary>
@@ -270,7 +271,10 @@ public sealed partial class GraphUserRecords(GraphClient graph, IEntityStore sto
             HoldSince: DateTimeOffset.TryParse(Text("LitigationHoldDate"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var since) ? since : null,
             HoldBy: Text("LitigationHoldOwner") is { Length: > 0 } by ? by : null,
             RetentionPolicy: Text("RetentionPolicy") is { Length: > 0 } policy ? policy : null,
-            RetentionPolicies: parts.Policies);
+            RetentionPolicies: parts.Policies,
+            CopySentAs: Flag("MessageCopyForSentAsEnabled"),
+            CopySentOnBehalf: Flag("MessageCopyForSendOnBehalfEnabled"),
+            MailTip: GroupMail.PlainTip(Text("MailTip")));
     }
 
     async Task<JsonElement> ReadStatisticsAsync(Dictionary<string, object?> identity, CancellationToken cancellationToken)

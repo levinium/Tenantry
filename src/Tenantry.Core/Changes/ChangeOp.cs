@@ -31,6 +31,7 @@ public sealed record ChangeTarget(string Kind, string Id, string Name, string? A
 [JsonDerivedType(typeof(SetAutoReply), "setAutoReply")]
 [JsonDerivedType(typeof(SetHiddenFromAddressList), "setHiddenFromAddressList")]
 [JsonDerivedType(typeof(SetMailboxValue), "setMailboxValue")]
+[JsonDerivedType(typeof(DeleteMailbox), "deleteMailbox")]
 [JsonDerivedType(typeof(SetEmailApp), "setEmailApp")]
 [JsonDerivedType(typeof(SetArchive), "setArchive")]
 [JsonDerivedType(typeof(EnableAutoExpandingArchive), "enableAutoExpandingArchive")]
@@ -640,6 +641,24 @@ public sealed record SetHiddenFromAddressList(ChangeTarget User, bool Old, bool 
     public override string After => New ? "Hidden" : "Shown";
     public override bool IsNoChange => Old == New;
     public override ChangeOp Since(ChangeOp earlier) => earlier is SetHiddenFromAddressList e ? this with { Old = e.Old } : this;
+}
+
+/// <summary>
+/// Deletes a shared, room or equipment mailbox by deleting its account (as the Microsoft 365 admin
+/// center does). Entra keeps the account, and with it the mailbox, for 30 days: Organization ›
+/// Deleted Users restores it. The mailbox's name must be typed.
+/// </summary>
+public sealed record DeleteMailbox(ChangeTarget Mailbox, string Detail) : ChangeOp
+{
+    public override ChangeTarget Target => Mailbox;
+    public override string Key => "delete";
+    public override string Label => "Delete Mailbox";
+    public override string Before => Detail;
+    public override string After => "Deleted (restorable for 30 days from Deleted Users)";
+    public override bool IsCaution => true;
+    public override string? ConfirmPhrase => Mailbox.Name;
+    public override bool IsNoChange => false;
+    public override ChangeOp Since(ChangeOp earlier) => this;
 }
 
 /// <summary>

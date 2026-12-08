@@ -28,6 +28,7 @@ public sealed partial class GraphChangeExecutor
         DeleteContact d => PsScript.Exchange(Ps.Cmdlet("Remove-MailContact", new Dictionary<string, object?> { ["Identity"] = d.Contact.Id, ["Confirm"] = false })),
         SetAutoReply r => PsScript.Exchange(Ps.Cmdlet("Set-MailboxAutoReplyConfiguration", AutoReplyParameters(r))),
         SetMailboxValue v => MailboxCmdlet(v.User, "Set-Mailbox", MailboxValueParameters(v)),
+        DeleteMailbox d => PsScript.Graph(Ps.Graph("DELETE", $"users/{d.Mailbox.Id}")),
         SetEmailApp a => MailboxCmdlet(a.User, "Set-CASMailbox", new() { [a.Parameter] = EmailAppValue(a) }),
         SetArchive a => ArchiveCall(a) is var (cmdlet, parameters) ? MailboxCmdlet(a.User, cmdlet, parameters) : null,
         EnableAutoExpandingArchive a => MailboxCmdlet(a.User, "Enable-Mailbox", new() { ["AutoExpandingArchive"] = true },

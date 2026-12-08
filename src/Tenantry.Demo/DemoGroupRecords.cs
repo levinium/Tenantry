@@ -84,6 +84,14 @@ public sealed partial class DemoTenantDirectory
                 _deletedGroups.Add((gone, DateTimeOffset.UtcNow));
                 _groups = groups.Where(g => g.Id != d.Group.Id).ToArray();
                 return true;
+            case DeleteMailbox d:
+                // The mailbox goes with its account.
+                var all = (await GetGroupsAsync(cancellationToken)).ToList();
+                if (all.All(g => g.Id != d.Mailbox.Id))
+                    return false;
+                _groups = all.Where(g => g.Id != d.Mailbox.Id).ToArray();
+                _users = (await GetUsersAsync(cancellationToken)).Where(u => u.Id != d.Mailbox.Id).ToArray();
+                return true;
             case RestoreGroup r:
                 var index = _deletedGroups.FindIndex(x => x.Group.Id == r.Group.Id);
                 if (index < 0)

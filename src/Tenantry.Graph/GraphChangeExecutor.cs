@@ -78,6 +78,7 @@ public sealed partial class GraphChangeExecutor(GraphClient graph, IEntityStore 
             row => row.TryGetPropertyValue("HiddenFromAddressListsEnabled", out var v) && v?.GetValueKind() == JsonValueKind.True == h.New, cancellationToken),
         SetAutoReply r => await SetAutoReplyAsync(r, cancellationToken),
         SetMailboxValue v => await SetMailboxValueAsync(v, cancellationToken),
+        DeleteMailbox d => await DeleteMailboxAsync(d, cancellationToken),
         SetEmailApp a => await SetEmailAppAsync(a, cancellationToken),
         SetArchive a => await SetArchiveAsync(a, cancellationToken),
         EnableAutoExpandingArchive a => await EnableAutoExpandingAsync(a, cancellationToken),
@@ -523,8 +524,31 @@ public sealed partial class GraphChangeExecutor(GraphClient graph, IEntityStore 
     }
 
     Task<ApplyResult> SetMailboxValueAsync(SetMailboxValue change, CancellationToken cancellationToken) =>
-        SetMailboxAsync(change.User, MailboxValueParameters(change), row => Shows(row[change.Parameter], change.Value),
+        SetMailboxAsync(change.User, MailboxValueParameters(change),
+            // Exchange keeps a MailTip wrapped in HTML: compare the words.
+            row => change.Parameter == "MailTip"
+                ? GroupMail.PlainTip(row["MailTip"]?.ToString()) == GroupMail.PlainTip(change.Value?.GetValue<string>())
+                : Shows(row[change.Parameter], change.Value),
             cancellationToken, [change.Parameter]);
+
+    /// <summary>
+    /// Deletes the mailbox's account in Entra (the mailbox goes with it, restorable for 30 days),
+    /// then drops it from the local copy so it leaves the list at once.
+    /// </summary>
+    async Task<ApplyResult> DeleteMailboxAsync(DeleteMailbox change, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await DeleteIfThereAsync($"users/{change.Mailbox.Id}", cancellationToken);
+        }
+        catch (GraphException e)
+        {
+            return new ApplyResult(ChangeOutcome.Failed, Describe(e));
+        }
+        store.Apply(DirectorySync.Users, [EntityChange.Removed(change.Mailbox.Id)]);
+        store.Apply(DirectorySync.Mailboxes, [EntityChange.Removed(change.Mailbox.Id)]);
+        return new ApplyResult(ChangeOutcome.Applied, "Restore it within 30 days from Organization, Deleted Users.");
+    }
 
     /// <summary>Set-CASMailbox; SMTP sending's parameter says "disabled", so its value is inverted.</summary>
     Task<ApplyResult> SetEmailAppAsync(SetEmailApp change, CancellationToken cancellationToken)

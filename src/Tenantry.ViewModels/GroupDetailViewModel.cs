@@ -65,6 +65,8 @@ public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable, IR
     readonly Action<DialogViewModel>? _openDialog;
     readonly Action? _closeDialog;
     readonly Action<ContactSummary>? _openContact;
+    readonly ChangePipeline? _pipeline;
+    readonly Availability _canEdit;
 
     /// <param name="openContact">Opens a contact on the list.</param>
     /// <param name="newContact">Opens New Contact for this list, with an address already typed or not (an outside address it then sends to).</param>
@@ -85,10 +87,20 @@ public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable, IR
             u => { _closeDialog?.Invoke(); _openUser(u); },
             g => { _closeDialog?.Invoke(); _openGroup(g); },
             openContact is null ? null : c => { _closeDialog?.Invoke(); openContact(c); });
-        // A mailbox's own settings live on its account (Users); a group's are edited here.
+        _pipeline = pipeline;
+        _canEdit = canEdit ?? Availability.No("Editing isn't available here");
+        // A group's settings are edited here; a mailbox's live on its account (a user object), shown
+        // here as its General and Mail tabs so nothing needs the Users page.
         if (!group.IsMailbox)
-            Settings = new GroupSettingsEditor(group, index, pipeline, canEdit ?? Availability.No("Editing isn't available here"), groupRecords,
-                groupRecords as IUserRecords);
+            Settings = new GroupSettingsEditor(group, index, pipeline, _canEdit, groupRecords, groupRecords as IUserRecords);
+        else if (Account is { } account)
+        {
+            var userRecords = groupRecords as IUserRecords;
+            MailboxGeneral = new AccountSection(account, userRecords, pipeline, _canEdit, index);
+            MailboxMail = new MailSection(account, userRecords, pipeline, _canEdit, index, () => OpenConvert(userRecords));
+        }
+        if (pipeline is not null)
+            pipeline.Changed += OnPendingChanged;
         if (newContact is not null && GroupAccess.TakesContacts(group))
             People.NewContact = typed => { _closeDialog?.Invoke(); newContact(Group, typed); };
         if (pipeline is not null && openDialog is not null && closeDialog is not null)
@@ -119,11 +131,18 @@ public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable, IR
 
     int _selectedArea;
 
-    /// <summary>The page's open tab: 0 people (where it opens), 1 settings, 2 mail, 3 lifecycle and licenses.</summary>
+    /// <summary>
+    /// The page's open tab: 0 people (where it opens), then for a group 1 settings, 2 mail, 3 lifecycle
+    /// and licenses; for a shared mailbox 4 general, 5 mail (the group tabs are hidden).
+    /// </summary>
     public int SelectedArea
     {
         get => _selectedArea;
-        set => SetProperty(ref _selectedArea, value);
+        set
+        {
+            if (SetProperty(ref _selectedArea, value))
+                LoadArea(value);
+        }
     }
 
     /// <summary>The owners, members or people with access, editable.</summary>
@@ -133,6 +152,56 @@ public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable, IR
     public GroupSettingsEditor? Settings { get; }
 
     public bool HasSettings => Settings is not null;
+
+    /// <summary>A shared mailbox's name, contact details and sign-in name (its account's), editable; null for a group.</summary>
+    public AccountSection? MailboxGeneral { get; }
+
+    /// <summary>A shared mailbox's mail settings (forwarding, Sent Items, automatic replies, limits, …); null for a group.</summary>
+    public MailSection? MailboxMail { get; }
+
+    public bool HasMailboxTabs => MailboxGeneral is not null;
+
+    public const int MailboxGeneralArea = 4;
+    public const int MailboxMailArea = 5;
+
+    /// <summary>The mailbox's tabs read live when first opened.</summary>
+    void LoadArea(int area)
+    {
+        RecordSection? section = area switch { MailboxGeneralArea => MailboxGeneral, MailboxMailArea => MailboxMail, _ => null };
+        _ = section?.LoadAsync();
+    }
+
+    void OpenConvert(IUserRecords? records)
+    {
+        if (_pipeline is not null && _canEdit.IsAvailable && Account is { Mailbox: not null } account)
+            _openDialog?.Invoke(new DialogViewModel("Convert Mailbox", account.DisplayName,
+                new ConvertMailboxViewModel(account, records, _pipeline, () => _closeDialog?.Invoke())));
+    }
+
+    // ---- Delete (shared mailbox) --------------------------------------------------------
+
+    DeleteMailbox? PendingMailboxDelete => _pipeline?.PendingFor(Group.Id, "delete") as DeleteMailbox;
+
+    public bool HasPendingMailboxDelete => PendingMailboxDelete is not null;
+
+    public bool CanDeleteMailbox => Group.IsMailbox && HasAccount && _pipeline is not null && _canEdit.IsAvailable;
+
+    public string DeleteMailboxTip => !_canEdit.IsAvailable ? _canEdit.Reason ?? "Editing isn't available here"
+        : !HasAccount ? "The mailbox's account isn't in the local copy yet; refresh Users first."
+        : "Delete the mailbox and its account (you type its name to confirm). It can be restored for 30 days from Organization, Deleted Users.";
+
+    [RelayCommand]
+    void DeleteMailbox()
+    {
+        if (!CanDeleteMailbox)
+            return;
+        if (PendingMailboxDelete is { } pending)
+            _pipeline!.Unstage(pending);
+        else
+            _pipeline!.Stage(new Tenantry.Core.Changes.DeleteMailbox(GroupAccess.Target(Group), $"{Group.DisplayName} ({Group.Mail ?? "no address"})"));
+    }
+
+    void OnPendingChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(HasPendingMailboxDelete));
 
     /// <summary>Opens the settings editor in a popup (the preview pane's Manage button).</summary>
     [RelayCommand]
@@ -226,7 +295,9 @@ public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable, IR
     public bool Concerns(ChangeOp change) => PageSections.Names(change, Group.Id);
 
     /// <summary>Owners and members come from the local copy (re-read with the group); the mail and lifecycle settings are read live.</summary>
-    public Task ReloadAsync(CancellationToken cancellationToken = default) => Settings?.ReloadAsync() ?? Task.CompletedTask;
+    public Task ReloadAsync(CancellationToken cancellationToken = default) =>
+        Settings?.ReloadAsync()
+        ?? Task.WhenAll(MailboxGeneral?.ReloadAsync(cancellationToken) ?? Task.CompletedTask, MailboxMail?.ReloadAsync(cancellationToken) ?? Task.CompletedTask);
 
     /// <summary>Shows the group as it is now (after changes are applied and read back).</summary>
     public void Update(GroupSummary group)
@@ -235,6 +306,11 @@ public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable, IR
         Members = Rows(group);
         People.Update(group);
         Settings?.Update(group);
+        if (Account is { } account)
+        {
+            MailboxGeneral?.RecordChanged(account);
+            MailboxMail?.RecordChanged(account);
+        }
         foreach (var name in new[]
                  {
                      nameof(Group), nameof(Title), nameof(Initials), nameof(TypeText), nameof(TypeKind), nameof(MembershipText), nameof(Account),
@@ -257,5 +333,9 @@ public sealed partial class GroupDetailViewModel : TabViewModel, IDisposable, IR
     {
         People.Dispose();
         Settings?.Dispose();
+        MailboxGeneral?.Dispose();
+        MailboxMail?.Dispose();
+        if (_pipeline is not null)
+            _pipeline.Changed -= OnPendingChanged;
     }
 }

@@ -88,6 +88,9 @@ public sealed record EmailApps(bool Owa, bool Outlook, bool Mobile, bool Pop, bo
 /// <param name="AllowedSenders">When not empty, only these people and groups may send to it (as Exchange names them).</param>
 /// <param name="HoldDays">How long held items are kept; null means indefinitely.</param>
 /// <param name="RetentionPolicies">The tenant's retention policies, to choose from.</param>
+/// <param name="CopySentAs">A copy of what someone sends as this mailbox stays in its Sent Items (MessageCopyForSentAsEnabled).</param>
+/// <param name="CopySentOnBehalf">The same for what's sent on its behalf (MessageCopyForSendOnBehalfEnabled).</param>
+/// <param name="MailTip">What Outlook shows to anyone writing to this mailbox, as plain text; null when none.</param>
 public sealed record MailboxSettings(
     string RecipientLimit,
     long? MaxSendBytes,
@@ -104,7 +107,10 @@ public sealed record MailboxSettings(
     DateTimeOffset? HoldSince,
     string? HoldBy,
     string? RetentionPolicy,
-    IReadOnlyList<string> RetentionPolicies);
+    IReadOnlyList<string> RetentionPolicies,
+    bool CopySentAs = false,
+    bool CopySentOnBehalf = false,
+    string? MailTip = null);
 
 /// <summary>
 /// A mailbox's everyday settings as the Mail tab reads them live from Exchange: addresses,

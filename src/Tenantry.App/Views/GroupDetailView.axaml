@@ -36,12 +36,23 @@
           </WrapPanel>
           <Button Classes="namelink" HorizontalAlignment="Left" Margin="0,4,0,0" IsVisible="{Binding HasAccount}"
                   Command="{Binding OpenAccountCommand}"
-                  ToolTip.Tip="Open the mailbox's account in Users: sign-in, licenses and other account settings">
-            <TextBlock Text="Open the Account (Sign-In and Licenses)" />
+                  ToolTip.Tip="Open the mailbox's account in Users: sign-in, licenses, security and activity">
+            <TextBlock Text="Open the Account (Licenses and Security)" />
           </Button>
         </StackPanel>
         <!-- Whole-object actions sit at the top, not inside a tab -->
         <views:GroupDeleteView Grid.Column="2" VerticalAlignment="Top" DataContext="{Binding Settings}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <StackPanel Grid.Column="2" VerticalAlignment="Top" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsMailbox}">
+          <Button Classes="danger" Command="{Binding DeleteMailboxCommand}" IsEnabled="{Binding CanDeleteMailbox}" IsVisible="{Binding !HasPendingMailboxDelete}"
+                  ToolTip.Tip="{Binding DeleteMailboxTip}" ToolTip.ShowOnDisabled="True">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ic:FluentIcon Icon="Delete" FontSize="14" />
+              <TextBlock Text="Delete Shared Mailbox" />
+            </StackPanel>
+          </Button>
+          <c:Badge Text="Deleting" Kind="Danger" IsVisible="{Binding HasPendingMailboxDelete}" VerticalAlignment="Center" />
+          <Button Command="{Binding DeleteMailboxCommand}" Content="Undo" IsVisible="{Binding HasPendingMailboxDelete}" ToolTip.Tip="Keep the mailbox" />
+        </StackPanel>
       </Grid>
     </Border>
 
@@ -67,7 +78,8 @@
         </ScrollViewer>
       </TabItem>
 
-      <!-- Name, description, alias, privacy, how it gets members -->
+      <!-- A group: name, description, alias, privacy, how it gets members.
+           A shared mailbox: its account's name, contact details and sign-in name. -->
       <TabItem IsVisible="{Binding HasSettings}">
         <TabItem.Header>
           <StackPanel Orientation="Horizontal" Spacing="8">
@@ -106,6 +118,34 @@
         <ScrollViewer Padding="0,12,0,24">
           <Border Classes="card">
             <ContentControl Content="{Binding Settings.Lifecycle}" />
+          </Border>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- A shared mailbox: its account's name, contact details and sign-in name; read when first opened -->
+      <TabItem IsVisible="{Binding HasMailboxTabs}">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ic:FluentIcon Icon="Person" FontSize="16" VerticalAlignment="Center" />
+            <TextBlock Text="General" VerticalAlignment="Center" />
+          </StackPanel>
+        </TabItem.Header>
+        <ScrollViewer Padding="0,12,0,24">
+          <ContentControl Content="{Binding MailboxGeneral}" />
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- A shared mailbox: forwarding, Sent Items, automatic replies, limits, rules, recovery; read when first opened -->
+      <TabItem IsVisible="{Binding HasMailboxTabs}">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ic:FluentIcon Icon="Mail" FontSize="16" VerticalAlignment="Center" />
+            <TextBlock Text="Mail" VerticalAlignment="Center" />
+          </StackPanel>
+        </TabItem.Header>
+        <ScrollViewer Padding="0,12,0,24">
+          <Border Classes="card">
+            <ContentControl Content="{Binding MailboxMail}" />
           </Border>
         </ScrollViewer>
       </TabItem>

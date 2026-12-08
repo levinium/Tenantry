@@ -687,6 +687,60 @@ static class InteractionChecks
             window.Close();
         });
 
+        Check("Shared mailbox: General edits its name; the Mail tab reads its settings and Sent Items stages a copy; Delete Shared Mailbox stages a typed delete with Undo", () =>
+        {
+            var (window, main, _) = OpenList();
+            main.SelectedSection = main.Sections.Single(s => s.Key == "groups");
+            main.Groups.LoadAsync().GetAwaiter().GetResult();
+            Settle();
+            var shared = main.Groups.Rows.Cast<GroupSummary>().First(g => g.Kind == GroupKind.SharedMailbox);
+            main.OpenGroup(shared);
+            Settle();
+            var page = (GroupDetailViewModel)main.SelectedTab!;
+            Expect(page.HasMailboxTabs, "the mailbox has General and Mail tabs");
+
+            OpenPageTab(window, "General");
+            Expect(page.SelectedArea == GroupDetailViewModel.MailboxGeneralArea, "General opened");
+            var general = page.MailboxGeneral!;
+            for (var i = 0; i < 200 && general.Groups.Count == 0; i++)
+                Settle();
+            var name = general.Groups.SelectMany(g => g.Fields).Single(f => f.Label == "Display Name");
+            Click(window, FindButton(window, b => b.Command == name.EditCommand && b.IsEffectivelyVisible));
+            Expect(name.IsEditing, "Edit opened the name box");
+            window.KeyTextInput(" (renamed)");
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Settle();
+            Expect(main.Pending!.Rows.Any(r => r.Change.Target.Id == shared.Id && r.Change.Summary.Contains("(renamed)", StringComparison.Ordinal)),
+                "the new name is in Pending Changes");
+
+            OpenPageTab(window, "Mail");
+            var mail = page.MailboxMail!;
+            for (var i = 0; i < 200 && !mail.HasSettings; i++)
+                Settle();
+            Expect(mail.HasSettings, "the Mail tab read the mailbox's settings");
+            var copy = window.GetVisualDescendants().OfType<CheckBox>()
+                .FirstOrDefault(c => c.IsEffectivelyVisible && c.Content is TextBlock { Text: { } s } && s.Contains("sent as", StringComparison.OrdinalIgnoreCase));
+            if (copy is null)
+            {
+                // Sent Items sits on the mailbox's Delivery page.
+                mail.SelectedPageItem = Tenantry.ViewModels.Records.MailSection.Pages[0];
+                Settle();
+                copy = window.GetVisualDescendants().OfType<CheckBox>()
+                    .First(c => c.IsEffectivelyVisible && c.Content is TextBlock { Text: { } s } && s.Contains("sent as", StringComparison.OrdinalIgnoreCase));
+            }
+            copy.BringIntoView();
+            Settle();
+            Click(window, copy);
+            Expect(main.Pending.Rows.Any(r => r.Change is SetMailboxValue { Parameter: "MessageCopyForSentAsEnabled" }), "Sent Items copy is in Pending Changes");
+
+            var delete = FindButton(window, b => b.Command == page.DeleteMailboxCommand && b.IsEffectivelyVisible);
+            Click(window, delete);
+            Expect(main.Pending.Rows.Any(r => r.Change is DeleteMailbox d && d.ConfirmPhrase == shared.DisplayName), "the delete is staged with the name to type");
+            Click(window, FindButton(window, b => b.Command == page.DeleteMailboxCommand && b.IsEffectivelyVisible));
+            Expect(!main.Pending.Rows.Any(r => r.Change is DeleteMailbox), "Undo took the delete back out");
+            window.Close();
+        });
+
         Check("Group mail: the Mail tab reads the mail settings when opened; a switch stages its setting; Add a Sender adds to who can send; Add Address opens a form and Add stages it", () =>
         {
             var (window, main, _) = OpenList();

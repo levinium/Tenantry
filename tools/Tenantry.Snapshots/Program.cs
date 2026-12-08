@@ -515,6 +515,8 @@ if (args.Contains("--groups-review"))
                 (1, "settings", groupPage.HasSettings),
                 (2, "mail", groupPage.Settings?.HasMail == true),
                 (3, "lifecycle", groupPage.Settings?.HasLifecycle == true),
+                (GroupDetailViewModel.MailboxGeneralArea, "general", groupPage.HasMailboxTabs),
+                (GroupDetailViewModel.MailboxMailArea, "mailboxmail", groupPage.HasMailboxTabs),
             };
             foreach (var (index, name, shown) in areas.Where(a => a.Shown))
             {

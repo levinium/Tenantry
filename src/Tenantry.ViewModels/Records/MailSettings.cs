@@ -86,6 +86,8 @@ public sealed partial class MailSection
                      nameof(ArchiveOn), nameof(ArchiveText), nameof(CanEnableAutoExpanding), nameof(ArchivePendingText), nameof(HasArchivePending),
                      nameof(HoldText), nameof(HoldNoteText), nameof(HasHoldNote), nameof(HoldPendingText), nameof(HasHoldPending), nameof(IsOnHold),
                      nameof(RetentionPolicies), nameof(RetentionPolicy), nameof(RetentionPendingText), nameof(HasRetentionPending),
+                     nameof(CopySentAs), nameof(CopySentOnBehalf), nameof(SentItemsPendingText), nameof(HasSentItemsPending),
+                     nameof(MailTipText), nameof(MailTipPendingText), nameof(HasMailTipPending),
                  })
             OnPropertyChanged(name);
     }
@@ -101,6 +103,7 @@ public sealed partial class MailSection
         HoldOnDraft = hold?.NewOn ?? s.HoldOn;
         HoldDaysDraft = (hold is null ? s.HoldDays : hold.NewDays)?.ToString(CultureInfo.CurrentCulture) ?? "";
         HoldNoteDraft = (hold is null ? s.HoldNote : hold.NewNote) ?? "";
+        MailTipDraft = (PendingFor("mbx:MailTip") as SetMailboxValue)?.Value?.GetValue<string>() ?? s.MailTip ?? "";
 
         static string Digits(string text) => new(text.TakeWhile(char.IsDigit).ToArray());
     }
@@ -164,6 +167,85 @@ public sealed partial class MailSection
 
         static int? ParseMb(string text) =>
             int.TryParse(text.Trim().TrimEnd('B', 'b').TrimEnd('M', 'm').Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out var mb) && mb is >= 1 and <= 150 ? mb : null;
+    }
+
+    // ---- Sent Items -------------------------------------------------------------------------
+
+    const string Kept = "Kept in This Mailbox";
+    const string NotKept = "Not Kept";
+
+    /// <summary>A flag as it will be once pending changes apply; setting it stages the change (or takes it back out).</summary>
+    bool PendingFlag(string parameter, bool current) =>
+        (PendingFor("mbx:" + parameter) as SetMailboxValue)?.Value?.GetValue<bool>() ?? current;
+
+    void StageFlag(string parameter, string label, bool current, bool value)
+    {
+        if (!CanEdit || Settings is null || value == PendingFlag(parameter, current))
+            return;
+        _pipeline!.Stage(new SetMailboxValue(Target, parameter, label, current ? Kept : NotKept, value ? Kept : NotKept, JsonValue.Create(value)));
+    }
+
+    /// <summary>
+    /// What someone sends as this mailbox is also kept in its own Sent Items (otherwise only in the
+    /// sender's). Mostly wanted for shared mailboxes, so everyone with access sees what was sent.
+    /// </summary>
+    public bool CopySentAs
+    {
+        get => PendingFlag("MessageCopyForSentAsEnabled", Settings?.CopySentAs ?? false);
+        set => StageFlag("MessageCopyForSentAsEnabled", "Copy of Mail Sent As This Mailbox", Settings?.CopySentAs ?? false, value);
+    }
+
+    public bool CopySentOnBehalf
+    {
+        get => PendingFlag("MessageCopyForSendOnBehalfEnabled", Settings?.CopySentOnBehalf ?? false);
+        set => StageFlag("MessageCopyForSendOnBehalfEnabled", "Copy of Mail Sent on Its Behalf", Settings?.CopySentOnBehalf ?? false, value);
+    }
+
+    public string? SentItemsPendingText => PendingText("mbx:MessageCopyForSentAsEnabled", "mbx:MessageCopyForSendOnBehalfEnabled");
+
+    public bool HasSentItemsPending => SentItemsPendingText is not null;
+
+    // ---- MailTip ----------------------------------------------------------------------------
+
+    /// <summary>Exchange's limit on a MailTip's text.</summary>
+    public const int MailTipLimit = 175;
+
+    public string MailTipText => Settings?.MailTip is { } tip ? $"Outlook shows: \"{tip}\"" : "No MailTip.";
+
+    [ObservableProperty]
+    public partial string MailTipDraft { get; set; } = "";
+
+    partial void OnMailTipDraftChanged(string value) => AutoStage(StageMailTip);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMailTipError))]
+    public partial string? MailTipError { get; private set; }
+
+    public bool HasMailTipError => MailTipError is not null;
+
+    public string? MailTipPendingText => PendingText("mbx:MailTip");
+
+    public bool HasMailTipPending => MailTipPendingText is not null;
+
+    /// <summary>Stages the typed MailTip when the box is left; the same text as now takes any pending change back out.</summary>
+    void StageMailTip()
+    {
+        if (!CanEdit || Settings is not { } s)
+            return;
+        var text = MailTipDraft.Trim();
+        if (text.Length > MailTipLimit)
+        {
+            MailTipError = $"A MailTip can be up to {MailTipLimit} characters ({text.Length:N0} now).";
+            Unstage("mbx:MailTip");
+            return;
+        }
+        MailTipError = null;
+        if (text == (s.MailTip ?? ""))
+        {
+            Unstage("mbx:MailTip");
+            return;
+        }
+        _pipeline!.Stage(new SetMailboxValue(Target, "MailTip", "MailTip", s.MailTip ?? "None", text.Length == 0 ? "None" : text, JsonValue.Create(text)));
     }
 
     // ---- Who can send to them ---------------------------------------------------------------
