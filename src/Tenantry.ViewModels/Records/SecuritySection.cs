@@ -33,6 +33,9 @@ public sealed partial class MethodRow(string kind, string? detail, string addedT
 
     public string Kind => kind;
 
+    /// <summary>The row's heading: a phone number serves texts and calls alike, so it says both.</summary>
+    public string KindText => kind == "Phone" ? "Phone (Text or Call)" : kind;
+
     /// <summary>"Change" (a number or address) or "Activate" (a hardware token not yet in use).</summary>
     public string ChangeText => changeText;
     public string? Detail => detail;

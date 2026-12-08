@@ -110,33 +110,31 @@ public sealed class PowerShellScriptTests
         // TENANTRY_DUMP_SCRIPTS=<file> writes every sample script there, to read them by eye.
         if (Environment.GetEnvironmentVariable("TENANTRY_DUMP_SCRIPTS") is { Length: > 0 } dump)
             await File.WriteAllTextAsync(dump, string.Join("\n\n", scripts.Select(s => $"########## {s.Item1}\n{s.Full}")), TestContext.Current.CancellationToken);
-        var file = Path.Combine(Path.GetTempPath(), $"tenantry-scripts-{Guid.NewGuid():N}.json");
-        await File.WriteAllTextAsync(file, JsonSerializer.Serialize(scripts.Select(s => new { name = s.Item1, text = s.Item2 })), TestContext.Current.CancellationToken);
-        try
+        // The scripts go in through standard input, not a temporary file: an editor watching the
+        // temp folder would otherwise pop each run's file open.
+        const string check = """
+            [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
+            $items = [Console]::In.ReadToEnd() | ConvertFrom-Json
+            foreach ($item in $items) {
+                $tokens = $null; $errors = $null
+                [void][System.Management.Automation.Language.Parser]::ParseInput($item.text, [ref]$tokens, [ref]$errors)
+                foreach ($e in $errors) { "$($item.name): $($e.Message) [$($e.Extent.Text)]" }
+            }
+            """;
+        var info = new ProcessStartInfo(pwsh, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", check])
         {
-            const string check = """
-                $items = Get-Content -Raw -LiteralPath $args[0] | ConvertFrom-Json
-                foreach ($item in $items) {
-                    $tokens = $null; $errors = $null
-                    [void][System.Management.Automation.Language.Parser]::ParseInput($item.text, [ref]$tokens, [ref]$errors)
-                    foreach ($e in $errors) { "$($item.name): $($e.Message) [$($e.Extent.Text)]" }
-                }
-                """;
-            var info = new ProcessStartInfo(pwsh, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", check, file])
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-            };
-            using var process = Process.Start(info)!;
-            var output = await process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
-            await process.WaitForExitAsync(TestContext.Current.CancellationToken);
-            Assert.Equal("", output.Trim());
-        }
-        finally
-        {
-            File.Delete(file);
-        }
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            StandardInputEncoding = new System.Text.UTF8Encoding(false),
+        };
+        using var process = Process.Start(info)!;
+        await process.StandardInput.WriteAsync(JsonSerializer.Serialize(scripts.Select(s => new { name = s.Item1, text = s.Item2 })));
+        process.StandardInput.Close();
+        var output = await process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("", output.Trim());
     }
 
     [Fact]

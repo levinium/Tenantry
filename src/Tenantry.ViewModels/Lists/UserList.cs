@@ -43,6 +43,9 @@ public static class UserList
         View("licensed-shared", "Licensed Shared Mailboxes", Is(F.Mailbox, F.SharedMailbox), IsNot(F.Licenses, F.Unlicensed)),
         // People who can sign in but haven't set up multi-factor sign-in: the first thing an attacker looks for.
         View("no-mfa", "No MFA Registered", Is(F.Status, F.Active), new ChoiceCondition(F.Type, [F.Member, F.Guest], []), Is(F.Mfa, F.MfaNotRegistered)),
+        // Phones are the weakest second step (SIM swaps); a number serves texts and calls alike.
+        View("phone-mfa", "Phone Registered for Sign-In", new ChoiceCondition(F.SignInMethods, UserSecurity.PhoneNames, [])),
+        View("phone-default", "Text or Call by Default", new ChoiceCondition(F.DefaultMethod, ["Text Message", "Phone Call"], [])),
         View("admins", "Admins", Is(F.AdminRole, F.IsAdmin)),
         View("admins-no-mfa", "Admins Without MFA", Is(F.AdminRole, F.IsAdmin), Is(F.Mfa, F.MfaNotRegistered)),
         // Microsoft 365 Apps activate on up to five computers per person: at four, the next new PC may be refused.
@@ -137,6 +140,10 @@ public static class UserList
             new() { Key = F.Mfa, Header = "MFA", Cell = CellKind.Badge, MinWidth = 120, DefaultWidth = 140, DefaultVisible = false,
                 Badge = u => u.Security is not { } s ? (F.NotReadYet, BadgeKind.Neutral)
                     : s.MfaRegistered ? (F.MfaRegistered, BadgeKind.Success) : (F.MfaNotRegistered, BadgeKind.Warning) },
+            new() { Key = F.SignInMethods, Header = "Sign-In Methods", Cell = CellKind.Badges, MinWidth = 180, DefaultWidth = 280, DefaultVisible = false,
+                Badges = u => u.Security is { } s ? s.MethodNames : [F.NotReadYet], EmptyText = F.NoMethods },
+            new() { Key = F.DefaultMethod, Header = "Default Sign-In Method", Cell = CellKind.Text, MinWidth = 160, DefaultWidth = 190, DefaultVisible = false,
+                Text = u => u.Security is { } s ? (s.DefaultMethod is { Length: > 0 } d ? UserSecurity.MethodName(d) : F.NoDefault) : null },
             new() { Key = F.AdminRole, Header = "Admin Role", Cell = CellKind.Text, MinWidth = 110, DefaultWidth = 120, DefaultVisible = false,
                 Text = u => u.Security is { } s ? (s.IsAdmin ? F.IsAdmin : F.NotAdmin) : null },
             new() { Key = F.OfficeComputers, Header = "Office on Computers", Cell = CellKind.Number, MinWidth = 140, DefaultWidth = 160, DefaultVisible = false,

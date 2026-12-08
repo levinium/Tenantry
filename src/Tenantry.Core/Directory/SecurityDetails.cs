@@ -8,6 +8,12 @@ namespace Tenantry.Core.Directory;
 /// <param name="Methods">Entra's names for what they registered ("microsoftAuthenticatorPush", "mobilePhone").</param>
 public sealed record UserSecurity(bool MfaRegistered, bool IsAdmin, IReadOnlyList<string> Methods, string? DefaultMethod)
 {
+    /// <summary>The methods as a person reads them, each once ("Mobile Phone", "Microsoft Authenticator").</summary>
+    public IReadOnlyList<string> MethodNames => Methods.Select(MethodName).Distinct(StringComparer.Ordinal).ToArray();
+
+    /// <summary>The phone slots in <see cref="MethodNames"/>: each can take a text or a call, as the tenant's policy allows.</summary>
+    public static IReadOnlyList<string> PhoneNames { get; } = ["Mobile Phone", "Alternate Phone", "Office Phone"];
+
     /// <summary>Entra's method names as a person reads them.</summary>
     public static string MethodName(string method) => method switch
     {

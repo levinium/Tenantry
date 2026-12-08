@@ -28,6 +28,8 @@ public static class UserFields
     public const string Storage = "storagestate";
     public const string EmailAppsOn = "emailapps";
     public const string Mfa = "mfa";
+    public const string SignInMethods = "methods";
+    public const string DefaultMethod = "defaultmethod";
     public const string AdminRole = "admin";
     public const string OfficeComputers = "officepcs";
     public const string OfficeMobile = "officemobile";
@@ -56,6 +58,8 @@ public static class UserFields
     public const string NotFull = "Under 90%";
     public const string MfaRegistered = "Registered";
     public const string MfaNotRegistered = "Not Registered";
+    public const string NoMethods = "None";
+    public const string NoDefault = "No Default";
     public const string IsAdmin = "Admin";
     public const string NotAdmin = "Not Admin";
 
@@ -177,6 +181,20 @@ public static class UserFields
             Key = Mfa, Label = "MFA", Kind = FieldKind.Choice, Aliases = ["multifactor", "2fa"],
             EmptyLabel = NotReadYet, ChoiceOrder = [MfaRegistered, MfaNotRegistered, NotReadYet],
             Text = u => u.Security is { } s ? (s.MfaRegistered ? MfaRegistered : MfaNotRegistered) : null,
+        },
+        new()
+        {
+            // What each person registered ("Mobile Phone", "Microsoft Authenticator"), to find
+            // everyone with a phone. A phone number serves both texts and calls.
+            Key = SignInMethods, Label = "Sign-In Methods", Kind = FieldKind.MultiChoice, Aliases = ["method", "authmethods", "phone", "sms"],
+            EmptyLabel = NoMethods, Values = u => u.Security is { } s ? s.MethodNames : [NotReadYet],
+        },
+        new()
+        {
+            // Their default second step: the one place Microsoft says "Text Message" or "Phone Call".
+            Key = DefaultMethod, Label = "Default Sign-In Method", Kind = FieldKind.Choice, Aliases = ["default", "preferredmethod"],
+            EmptyLabel = NotReadYet,
+            Text = u => u.Security is { } s ? (s.DefaultMethod is { Length: > 0 } d ? UserSecurity.MethodName(d) : NoDefault) : null,
         },
         new()
         {

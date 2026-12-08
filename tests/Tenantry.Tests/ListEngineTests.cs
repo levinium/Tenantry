@@ -43,6 +43,28 @@ public class ListEngineTests
     }
 
     [Fact]
+    public void Sign_in_methods_find_phones_and_text_or_call_defaults()
+    {
+        UserSummary[] people =
+        [
+            U("Ada") with { Security = new UserSecurity(true, false, ["microsoftAuthenticatorPush", "mobilePhone"], "push") },
+            U("Alan") with { Security = new UserSecurity(true, false, ["mobilePhone"], "sms") },
+            U("Grace") with { Security = new UserSecurity(true, false, ["officePhone"], "voiceOffice") },
+            U("Linus") with { Security = new UserSecurity(false, false, [], null) },
+            U("Guest"),
+        ];
+        string[] Run(string view) => Engine.Run(Engine.Prepare(people), Tenantry.ViewModels.Lists.UserList.Views.Single(v => v.Id == view).Query, Now)
+            .Select(u => u.DisplayName).ToArray();
+
+        Assert.Equal(["Ada", "Alan", "Grace"], Run("phone-mfa"));
+        Assert.Equal(["Alan", "Grace"], Run("phone-default"));
+        Assert.Equal(["Linus"], Engine.Run(Engine.Prepare(people), Where(new ChoiceCondition(UserFields.SignInMethods, [UserFields.NoMethods], [])), Now)
+            .Select(u => u.DisplayName));
+        var field = UserFields.All.Single(f => f.Key == UserFields.DefaultMethod);
+        Assert.Equal(["Microsoft Authenticator", "Text Message", "Phone Call", UserFields.NoDefault, null], people.Select(field.Text!));
+    }
+
+    [Fact]
     public void Date_conditions()
     {
         Assert.Equal(["Ada", "Linus"], Names(Where(new DateCondition(UserFields.LastSignIn, DateOp.WithinLastDays, 90))));

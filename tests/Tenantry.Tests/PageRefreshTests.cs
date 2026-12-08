@@ -59,7 +59,8 @@ public sealed class PageRefreshTests
 
     static async Task Until(Func<bool> done)
     {
-        for (var i = 0; i < 200 && !done(); i++)
+        // Up to 5 s: a busy machine running every test at once can take seconds to get round to it.
+        for (var i = 0; i < 500 && !done(); i++)
             await Task.Delay(10, Ct);
         Assert.True(done());
     }

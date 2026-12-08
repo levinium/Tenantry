@@ -32,7 +32,8 @@ public sealed partial class GraphUserRecords : ISecurityRecords
             var (segment, kind) = MethodTypes.TryGetValue(type, out var known) ? known : ("", type.Replace("#microsoft.graph.", "").Replace("AuthenticationMethod", ""));
             var detail = type switch
             {
-                "#microsoft.graph.phoneAuthenticationMethod" => $"{PhoneNumbers.Display(Text(m, "phoneNumber") ?? "")} ({Text(m, "phoneType") switch { "alternateMobile" => "alternate", "office" => "office", _ => "mobile" }})",
+                "#microsoft.graph.phoneAuthenticationMethod" => $"{PhoneNumbers.Display(Text(m, "phoneNumber") ?? "")} ({Text(m, "phoneType") switch { "alternateMobile" => "alternate", "office" => "office", _ => "mobile" }})"
+                    + SmsSignIn(Text(m, "smsSignInState")),
                 "#microsoft.graph.emailAuthenticationMethod" => Text(m, "emailAddress"),
                 "#microsoft.graph.temporaryAccessPassAuthenticationMethod" => Text(m, "methodUsabilityReason") is { } reason ? Words(reason) : null,
                 _ => Text(m, "displayName") ?? Text(m, "model"),
@@ -63,6 +64,12 @@ public sealed partial class GraphUserRecords : ISecurityRecords
         // The password first, then the rest by name.
         return methods.OrderBy(m => m.Removable).ThenBy(m => m.Kind, StringComparer.CurrentCulture).ToArray();
     }
+
+    /// <summary>
+    /// Whether the number can also sign in on its own with a texted code (no password): only
+    /// said when it can, since every other state just means it's used as a second step.
+    /// </summary>
+    internal static string SmsSignIn(string? state) => state == "ready" ? " · can also sign in with a texted code alone (no password)" : "";
 
     /// <summary>
     /// Which method is their default for the second step, from the preview (beta) sign-in

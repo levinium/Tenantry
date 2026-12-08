@@ -139,6 +139,23 @@ public sealed class SecurityTests
     }
 
     [Fact]
+    public async Task A_phone_says_text_or_call_and_whether_a_text_alone_signs_in()
+    {
+        var http = new FakeHttp()
+            .On(HttpMethod.Get, "/users/u2/authentication/methods",
+                """{"value":[{"id":"p1","@odata.type":"#microsoft.graph.phoneAuthenticationMethod","phoneNumber":"+1 2065550000","phoneType":"mobile","smsSignInState":"ready"},{"id":"p2","@odata.type":"#microsoft.graph.phoneAuthenticationMethod","phoneNumber":"+1 2065550001","phoneType":"office","smsSignInState":"notEnabled"}]}""")
+            .On(HttpMethod.Get, "/beta/users/u2/authentication/hardwareOathMethods", """{"value":[]}""")
+            .On(HttpMethod.Get, "/beta/users/u2/authentication/signInPreferences", "{}");
+        var records = new GraphUserRecords(new GraphClient(http.Client(), new FakeTokens(), delay: NoDelay.Instance), new MemoryEntityStore());
+
+        var methods = await records.GetAuthMethodsAsync("u2", Ct);
+
+        Assert.EndsWith("(mobile) · can also sign in with a texted code alone (no password)", methods.Single(m => m.Id == "p1").Detail);
+        Assert.EndsWith("(office)", methods.Single(m => m.Id == "p2").Detail);
+        Assert.Equal("Phone (Text or Call)", new MethodRow("Phone", null, "", null, null, null, null).KindText);
+    }
+
+    [Fact]
     public void Several_removals_take_the_default_last()
     {
         AuthMethod Method(string id, bool isDefault = false) => new(id, "phoneMethods", "Phone", null, null, true, IsDefault: isDefault);
