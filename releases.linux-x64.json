@@ -156,15 +156,6 @@
     {
       "PackageId": "Tenantry",
       "Version": "0.2.14",
-      "Type": "Full",
-      "FileName": "Tenantry-0.2.14-linux-x64-full.nupkg",
-      "SHA1": "5B5BC5817B44CE25A14DD6C9790C2BCDD00564A2",
-      "SHA256": "800EB153730B6B48F9917562F4781E99C4DD28F3409FE5DF565E14350079A5F2",
-      "Size": 59113171
-    },
-    {
-      "PackageId": "Tenantry",
-      "Version": "0.2.14",
       "Type": "Delta",
       "FileName": "Tenantry-0.2.14-linux-x64-delta.nupkg",
       "SHA1": "FE9AE99A00F1EAF870B3ACAB5148E06D8D98C8BC",
@@ -179,6 +170,33 @@
       "SHA1": "F641CE9061B1098178982A3DE50DF8C136335BD9",
       "SHA256": "97F8A5C44D8D8F1E5B3E66DF04634B10D328A16F01DA410295AEB4D899E7AFFD",
       "Size": 59105851
+    },
+    {
+      "PackageId": "Tenantry",
+      "Version": "0.2.15",
+      "Type": "Full",
+      "FileName": "Tenantry-0.2.15-linux-x64-full.nupkg",
+      "SHA1": "922265C14843FEB5702D5C000D9A3C101FCAA5E5",
+      "SHA256": "8666C45E60578617457FFB5EBEADE5162D0F5447D549232E9792DCFEE7A4E294",
+      "Size": 59113201
+    },
+    {
+      "PackageId": "Tenantry",
+      "Version": "0.2.15",
+      "Type": "Delta",
+      "FileName": "Tenantry-0.2.15-linux-x64-delta.nupkg",
+      "SHA1": "DE21549AAEFDD5943E207241039A852A558CF21A",
+      "SHA256": "0D03E429A431D95828040F6D9E46942E366D6E85577A9DC02088DD352D350AE7",
+      "Size": 2771163
+    },
+    {
+      "PackageId": "Tenantry",
+      "Version": "0.2.14",
+      "Type": "Full",
+      "FileName": "Tenantry-0.2.14-linux-x64-full.nupkg",
+      "SHA1": "5B5BC5817B44CE25A14DD6C9790C2BCDD00564A2",
+      "SHA256": "800EB153730B6B48F9917562F4781E99C4DD28F3409FE5DF565E14350079A5F2",
+      "Size": 59113171
     }
   ]
 }
