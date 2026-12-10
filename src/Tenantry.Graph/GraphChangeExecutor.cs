@@ -297,7 +297,17 @@ public sealed partial class GraphChangeExecutor(GraphClient graph, IEntityStore 
         {
             if (wait > TimeSpan.Zero)
                 await _delay(wait, cancellationToken);
-            // A list's members are read from Exchange, which made the change: Graph shows it minutes later.
+            // A list's owners and members are read from Exchange, which made the change: Graph shows
+            // members minutes later, and never shows a list's owners.
+            if (change.ExchangeManaged && change.Role == GroupRole.Owner && exchange is not null)
+            {
+                if (await ExchangeMembers.ReadOwnersAsync(exchange, change.Group.Address ?? change.Group.Id, cancellationToken) is not { } owners)
+                    continue;
+                store.Apply(DirectorySync.ListOwners, [new EntityChange(change.Group.Id, new JsonObject { ["id"] = change.Group.Id, ["owners"] = owners })]);
+                if (owners.ContainsKey(change.Person.Id) == change.New)
+                    return new ApplyResult(ChangeOutcome.Applied);
+                continue;
+            }
             var list = change.ExchangeManaged && change.Role == GroupRole.Member && exchange is not null
                 ? await ExchangeMembers.ReadAsync(exchange, change.Group.Address ?? change.Group.Id, cancellationToken)
                 : null;

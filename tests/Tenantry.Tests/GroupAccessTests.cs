@@ -62,8 +62,14 @@ public sealed class GroupAccessTests
     {
         var http = new FakeHttp()
             .On(HttpMethod.Get, "/groups/dl1/members?$select=id", """{"value":[]}""")
-            .On(HttpMethod.Get, "/groups/dl1/owners?$select=id", """{"value":[{"@odata.type":"#microsoft.graph.user","id":"u2"}]}""");
-        var exchange = new FakeCmdlets();
+            // Graph never lists a list's owners; Exchange's ManagedBy is read back instead.
+            .On(HttpMethod.Get, "/groups/dl1/owners?$select=id", """{"value":[]}""");
+        var exchange = new FakeCmdlets((cmdlet, _) => cmdlet switch
+        {
+            "Get-DistributionGroup" => """[{"ExternalDirectoryObjectId":"dl1","ManagedBy":["bo"]}]""",
+            "Get-Recipient" => $$"""[{"ExternalDirectoryObjectId":"{{Bo.Id}}","RecipientType":"UserMailbox"}]""",
+            _ => "[]",
+        });
         var executor = Executor(http, StoreWithGroup("dl1"), exchange);
 
         var removed = await executor.ApplyAsync(new SetGroupMembership(List, Ada, "user", GroupRole.Member, true, true, false), Ct);

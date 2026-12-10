@@ -35,6 +35,89 @@ public static class ExchangeMembers
         return ToMap(rows);
     }
 
+    // ---- Owners ---------------------------------------------------------------------------------
+    // A list's owners are Exchange's ManagedBy. Graph never lists them (a list with six owners in
+    // Exchange has none in Graph, checked live), so they're always read from Exchange. ManagedBy
+    // names each owner by its Exchange Name, which for newer mailboxes is the Entra object id.
+
+    static readonly string[] OwnerSelect = ["ManagedBy", "ExternalDirectoryObjectId"];
+
+    /// <summary>One list's owners (object id → type); null when Exchange can't say.</summary>
+    public static async Task<JsonObject?> ReadOwnersAsync(ICmdletRunner exchange, string identity, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var rows = await exchange.InvokeAsync(CmdletEndpoint.Exchange, "Get-DistributionGroup",
+                new Dictionary<string, object?> { ["Identity"] = identity }, cancellationToken, OwnerSelect);
+            if (rows.Count == 0)
+                return null;
+            var names = ManagedBy(rows[0]);
+            var resolved = await ResolveAsync(exchange, names, new Dictionary<string, (string, string)>(), cancellationToken);
+            return OwnerMap(names, resolved);
+        }
+        catch (CmdletException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Every list's and mail-enabled security group's owners, keyed by the group's Entra object id.</summary>
+    /// <param name="known">Names already known (from the mailbox read): Name → (object id, type).</param>
+    public static async Task<Dictionary<string, JsonObject>> ReadAllOwnersAsync(ICmdletRunner exchange,
+        IReadOnlyDictionary<string, (string Id, string Type)> known, CancellationToken cancellationToken)
+    {
+        var rows = await exchange.InvokeAsync(CmdletEndpoint.Exchange, "Get-DistributionGroup",
+            new Dictionary<string, object?> { ["ResultSize"] = "Unlimited" }, cancellationToken, OwnerSelect);
+        var lists = rows
+            .Select(r => (Id: r.TryGetProperty("ExternalDirectoryObjectId", out var id) ? id.GetString() : null, Names: ManagedBy(r)))
+            .Where(l => !string.IsNullOrEmpty(l.Id))
+            .ToArray();
+        var resolved = await ResolveAsync(exchange, lists.SelectMany(l => l.Names), known, cancellationToken);
+        return lists.ToDictionary(l => l.Id!, l => OwnerMap(l.Names, resolved), StringComparer.Ordinal);
+    }
+
+    static string[] ManagedBy(JsonElement row) =>
+        row.TryGetProperty("ManagedBy", out var m) && m.ValueKind == JsonValueKind.Array
+            ? m.EnumerateArray().Select(v => v.GetString() ?? "").Where(v => v.Length > 0).ToArray()
+            : [];
+
+    static JsonObject OwnerMap(IEnumerable<string> names, IReadOnlyDictionary<string, (string Id, string Type)> resolved)
+    {
+        var map = new JsonObject();
+        foreach (var name in names)
+            if (resolved.TryGetValue(name, out var owner))
+                map[owner.Id] = owner.Type;
+        return map;
+    }
+
+    /// <summary>Owner names to object ids: from <paramref name="known"/>, else one Get-Recipient each (run several at once).</summary>
+    static async Task<IReadOnlyDictionary<string, (string Id, string Type)>> ResolveAsync(ICmdletRunner exchange, IEnumerable<string> names,
+        IReadOnlyDictionary<string, (string Id, string Type)> known, CancellationToken cancellationToken)
+    {
+        var result = new System.Collections.Concurrent.ConcurrentDictionary<string, (string Id, string Type)>(StringComparer.OrdinalIgnoreCase);
+        var unknown = new List<string>();
+        foreach (var name in names.Distinct(StringComparer.OrdinalIgnoreCase))
+            if (known.TryGetValue(name, out var hit))
+                result[name] = hit;
+            else
+                unknown.Add(name);
+        await Parallel.ForEachAsync(unknown, new ParallelOptions { MaxDegreeOfParallelism = 16, CancellationToken = cancellationToken }, async (name, ct) =>
+        {
+            try
+            {
+                var rows = await exchange.InvokeAsync(CmdletEndpoint.Exchange, "Get-Recipient",
+                    new Dictionary<string, object?> { ["Identity"] = name }, ct, Select);
+                if (rows.Count > 0 && rows[0].TryGetProperty("ExternalDirectoryObjectId", out var id) && id.GetString() is { Length: > 0 } objectId)
+                    result[name] = (objectId, TypeOf(rows[0].TryGetProperty("RecipientType", out var t) ? t.GetString() : null));
+            }
+            catch (CmdletException)
+            {
+                // An owner Exchange can't find any more (removed since): left out, as Exchange shows it.
+            }
+        });
+        return result;
+    }
+
     public static JsonObject ToMap(IEnumerable<JsonElement> rows)
     {
         var map = new JsonObject();

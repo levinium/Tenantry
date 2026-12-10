@@ -158,7 +158,7 @@ public sealed class CachedTenantDirectory(IEntityStore store, string tenantName)
             return await Task.Run(() =>
             {
                 using var group = JsonDocument.Parse(json);
-                return ToGroup(group.RootElement, Ids(DirectorySync.Teams));
+                return WithListOwners(ToGroup(group.RootElement, Ids(DirectorySync.Teams)), store.Get(DirectorySync.ListOwners, id));
             }, cancellationToken);
         return (await GetGroupsAsync(cancellationToken)).FirstOrDefault(g => g.Id == id);
     }
@@ -167,13 +167,21 @@ public sealed class CachedTenantDirectory(IEntityStore store, string tenantName)
         Task.Run<IReadOnlyList<GroupSummary>>(() =>
         {
             var teams = Ids(DirectorySync.Teams);
+            var listOwners = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var json in store.All(DirectorySync.ListOwners))
+            {
+                using var row = JsonDocument.Parse(json);
+                if (Str(row.RootElement, "id") is { } listId)
+                    listOwners[listId] = json;
+            }
             var stored = store.All(DirectorySync.Groups);
             var groups = new List<GroupSummary>(stored.Count);
             foreach (var json in stored)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 using var group = JsonDocument.Parse(json);
-                groups.Add(ToGroup(group.RootElement, teams));
+                var summary = ToGroup(group.RootElement, teams);
+                groups.Add(WithListOwners(summary, listOwners.GetValueOrDefault(summary.Id)));
             }
             groups.AddRange(SharedMailboxes(groups, cancellationToken));
             return groups;
@@ -551,6 +559,15 @@ public sealed class CachedTenantDirectory(IEntityStore store, string tenantName)
             ProxyAddresses: g.TryGetProperty("proxyAddresses", out var pa) && pa.ValueKind == JsonValueKind.Array
                 ? pa.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToArray()
                 : null);
+    }
+
+    /// <summary>A list's owners as Exchange has them (Graph never lists them), when they've been read.</summary>
+    static GroupSummary WithListOwners(GroupSummary group, string? ownersJson)
+    {
+        if (ownersJson is null || !group.IsExchangeManaged)
+            return group;
+        using var row = JsonDocument.Parse(ownersJson);
+        return group with { Owners = Relation(row.RootElement, "owners") };
     }
 
     /// <summary>A stored relation ({id: type}) as a list; empty when the group has none (or was synced before owners were).</summary>

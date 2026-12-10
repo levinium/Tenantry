@@ -50,6 +50,13 @@ public sealed partial class DirectorySync(GraphClient graph, IEntityStore store,
     public const string Teams = "team";
     public const string Mailboxes = "mailbox";
     public const string MailboxAccess = "mailboxaccess";
+
+    /// <summary>
+    /// Each distribution list's and mail-enabled security group's owners, from Exchange (ManagedBy):
+    /// { id: group id, owners: { object id: type } }. Graph never lists these owners, so they're
+    /// kept apart from the groups' Graph rows and shown in their place.
+    /// </summary>
+    public const string ListOwners = "listowners";
     public const string SignIns = "signin";
 
     /// <summary>Entra's MFA registration report, one row per user (needs Entra ID P1).</summary>
@@ -89,7 +96,7 @@ public sealed partial class DirectorySync(GraphClient graph, IEntityStore store,
     [
         "ExternalDirectoryObjectId", "RecipientTypeDetails", "PrimarySmtpAddress", "EmailAddresses", "ForwardingSmtpAddress",
         "ForwardingAddress", "DeliverToMailboxAndForward", "LitigationHoldEnabled", "ArchiveStatus", "HiddenFromAddressListsEnabled",
-        "GrantSendOnBehalfTo", "ProhibitSendReceiveQuota",
+        "GrantSendOnBehalfTo", "ProhibitSendReceiveQuota", "Name",
     ];
 
     /// <summary>Mailboxes whose access lists are read: the ones shared between people.</summary>
@@ -556,12 +563,16 @@ public sealed partial class DirectorySync(GraphClient graph, IEntityStore store,
             var changes = new List<EntityChange>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var shared = new List<(string Id, string Address)>();
+            // Exchange names list owners by Name: the mailboxes answer most of them without another call.
+            var byName = new Dictionary<string, (string Id, string Type)>(StringComparer.OrdinalIgnoreCase);
             foreach (var row in rows)
             {
                 // Keyed by the mailbox's Entra object, so it joins its user.
                 if (!row.TryGetProperty("ExternalDirectoryObjectId", out var owner) || owner.GetString() is not { Length: > 0 } id)
                     continue;
                 seen.Add(id);
+                if (row.TryGetProperty("Name", out var name) && name.GetString() is { Length: > 0 } n)
+                    byName[n] = (id, "user");
                 changes.Add(new EntityChange(id, ToObject(row)));
                 if (row.TryGetProperty("RecipientTypeDetails", out var type) && SharedTypes.Contains(type.GetString() ?? "")
                     && row.TryGetProperty("PrimarySmtpAddress", out var address) && address.GetString() is { Length: > 0 } a)
@@ -569,6 +580,7 @@ public sealed partial class DirectorySync(GraphClient graph, IEntityStore store,
             }
             changed += store.Apply(Mailboxes, changes) + store.RemoveExcept(Mailboxes, seen);
             changed += await SyncMailboxAccessAsync(shared, notes, progress, cancellationToken);
+            changed += await SyncListOwnersAsync(byName, notes, cancellationToken);
         }
         catch (CmdletException e)
         {
@@ -577,6 +589,22 @@ public sealed partial class DirectorySync(GraphClient graph, IEntityStore store,
         }
         store.SetMark(Mailboxes, new SyncMark(null, _now()));
         return changed;
+    }
+
+    /// <summary>Every list's owners from Exchange (one read for all lists, under a second for 170 live).</summary>
+    async Task<int> SyncListOwnersAsync(IReadOnlyDictionary<string, (string Id, string Type)> byName, List<string> notes, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var owners = await ExchangeMembers.ReadAllOwnersAsync(exchange!, byName, cancellationToken);
+            var changes = owners.Select(kv => new EntityChange(kv.Key, new JsonObject { ["id"] = kv.Key, ["owners"] = kv.Value })).ToArray();
+            return store.Apply(ListOwners, changes) + store.RemoveExcept(ListOwners, owners.Keys.ToHashSet(StringComparer.Ordinal));
+        }
+        catch (CmdletException e)
+        {
+            notes.Add($"Distribution list owners weren't read: {e.Explanation}");
+            return 0;
+        }
     }
 
     /// <summary>

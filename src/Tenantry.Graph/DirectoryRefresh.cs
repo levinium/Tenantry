@@ -127,6 +127,10 @@ public sealed partial class DirectorySync : IRecordRefresher
         var fromExchange = exchange is not null && ExchangeMembers.IsExchangeManaged(properties) && properties["mail"]?.GetValue<string>() is { Length: > 0 } address
             ? ExchangeMembers.ReadAsync(exchange, address, cancellationToken)
             : Task.FromResult<JsonObject?>(null);
+        // Its owners too: Graph never lists a list's owners (Exchange's ManagedBy).
+        var listOwners = exchange is not null && ExchangeMembers.IsExchangeManaged(properties) && properties["mail"]?.GetValue<string>() is { Length: > 0 } listAddress
+            ? ExchangeMembers.ReadOwnersAsync(exchange, listAddress, cancellationToken)
+            : Task.FromResult<JsonObject?>(null);
         var members = ReadRelationAsync(groupId, "members", cancellationToken);
         var owners = ReadRelationAsync(groupId, "owners", cancellationToken);
         var exchangeMembers = await fromExchange;
@@ -134,6 +138,8 @@ public sealed partial class DirectorySync : IRecordRefresher
         properties["members"] = exchangeMembers ?? graphMembers;
         properties["owners"] = await owners;
         store.Apply(Groups, [new EntityChange(groupId, properties)]);
+        if (await listOwners is { } exchangeOwners)
+            store.Apply(ListOwners, [new EntityChange(groupId, new JsonObject { ["id"] = groupId, ["owners"] = exchangeOwners })]);
     }
 
     async Task<JsonObject> ReadRelationAsync(string groupId, string relation, CancellationToken cancellationToken)
