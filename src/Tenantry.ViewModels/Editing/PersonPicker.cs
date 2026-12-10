@@ -10,6 +10,9 @@ namespace Tenantry.ViewModels.Editing;
 /// <param name="SearchText">Lower-case text the query is matched against.</param>
 public sealed record PickOption(string Id, string Name, string Detail, string Type, string? Address, string SearchText)
 {
+    /// <summary>The search text without addresses' domains, which count only when asked for.</summary>
+    public string Nearby { get; } = Core.Lists.AddressSearch.WithoutDomains(SearchText);
+
     public ChangeTarget Target(string kind) => new(kind, Id, Name, Address);
 
     public static PickOption Of(UserSummary u)
@@ -126,7 +129,7 @@ public sealed partial class PersonPicker : ObservableObject
         if (words.Length == 0 && !Browsing)
             return [];
         var matches = _options()
-            .Where(o => words.All(w => o.SearchText.Contains(w, StringComparison.Ordinal)))
+            .Where(o => Core.Lists.AddressSearch.MatchesAll(o.SearchText, o.Nearby, words, StringComparison.Ordinal))
             // Names that start with what was typed come first.
             .OrderByDescending(o => words.Length > 0 && o.Name.StartsWith(words[0], StringComparison.CurrentCultureIgnoreCase))
             .ThenBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase);

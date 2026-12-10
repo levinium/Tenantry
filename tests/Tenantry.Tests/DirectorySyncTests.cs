@@ -558,12 +558,12 @@ public class DirectorySyncTests
 
         var vm = new MainViewModel(Tenant(http, store), now: () => Now);
         await vm.Users.LoadAsync(Ct);
-        vm.Users.SearchText = "contoso";
+        vm.Users.SearchText = "@contoso";
         vm.Users.SelectedRow = vm.Users.Rows.Single(r => ((UserSummary)r).Id == "u3");
 
         await vm.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Equal("contoso", vm.Users.SearchText);
+        Assert.Equal("@contoso", vm.Users.SearchText);
         var selected = Assert.IsType<UserSummary>(vm.Users.SelectedRow);
         Assert.Equal("Cyrus", selected.DisplayName);
     });

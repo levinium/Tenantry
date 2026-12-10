@@ -5,7 +5,11 @@ namespace Tenantry.ViewModels;
 
 /// <summary>Something Ctrl+K can find: a person, a group, a list view.</summary>
 /// <param name="SearchText">Everything the entry can be found by, lower-cased once when the index is built.</param>
-public sealed record PaletteEntry(string Kind, string Title, string? Subtitle, string Icon, string SearchText, Action Open);
+public sealed record PaletteEntry(string Kind, string Title, string? Subtitle, string Icon, string SearchText, Action Open)
+{
+    /// <summary>The search text without addresses' domains, which count only when asked for.</summary>
+    public string Nearby { get; } = Core.Lists.AddressSearch.WithoutDomains(SearchText);
+}
 
 /// <summary>One result row, ranked.</summary>
 public sealed partial class PaletteResult(PaletteEntry entry) : ObservableObject
@@ -60,7 +64,7 @@ public sealed partial class PaletteViewModel(Func<IReadOnlyList<PaletteEntry>> e
         _entries ??= entries();
         var phrase = string.Join(' ', words);
         var ranked = _entries
-            .Where(e => words.All(w => e.SearchText.Contains(w, StringComparison.Ordinal)))
+            .Where(e => Core.Lists.AddressSearch.MatchesAll(e.SearchText, e.Nearby, words, StringComparison.Ordinal))
             .Select(e => (Entry: e, Score: Score(e.Title.ToLowerInvariant(), phrase)))
             .OrderBy(r => r.Score)
             .ThenBy(r => r.Entry.Title, StringComparer.CurrentCultureIgnoreCase)

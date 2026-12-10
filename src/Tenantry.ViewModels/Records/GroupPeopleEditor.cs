@@ -170,7 +170,7 @@ public sealed partial class GroupPeopleEditor : ObservableObject, IDisposable
             return;
         var words = MemberFilter.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         bool Matches(MemberRow r) => words.Length == 0
-            || words.All(w => $"{r.Name} {r.Detail}".Contains(w, StringComparison.CurrentCultureIgnoreCase));
+            || Core.Lists.AddressSearch.MatchesAll($"{r.Name} {r.Detail}", words, StringComparison.CurrentCultureIgnoreCase);
         var all = Rows(_group.Members, GroupRole.Member, Matches, MaxShown, out var matched);
         // The rows on screen are refilled in place: a search in a big group changes a hundred
         // rows a keystroke, and the list keeps their controls instead of building them again.

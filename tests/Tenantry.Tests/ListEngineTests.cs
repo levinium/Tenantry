@@ -132,7 +132,8 @@ public class ListEngineTests
     public void Free_text_search_spans_searchable_fields()
     {
         Assert.Equal(["Alan"], Names(ListQuery.Empty with { Search = "visio" }));
-        Assert.Equal(["Alan", "Grace", "Linus"], Names(ListQuery.Empty with { Search = "it e" }));
+        // "e" is found in IT people's licenses; Linus has none, and the "e" in his address's domain doesn't count.
+        Assert.Equal(["Alan", "Grace"], Names(ListQuery.Empty with { Search = "it e" }));
         Assert.Equal(["Alan"], Names(ListQuery.Empty with { Search = "ALAN e5" }));
     }
 

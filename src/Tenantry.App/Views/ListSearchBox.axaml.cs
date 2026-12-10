@@ -113,7 +113,7 @@ public partial class ListSearchBox : UserControl
             .Select(n => t.GetProperty(n, BindingFlags.Public | BindingFlags.Instance))
             .Where(p => p is not null && p.PropertyType == typeof(string)).ToArray()!);
         var text = string.Join(' ', readers.Select(p => p.GetValue(item) as string));
-        return words.All(w => text.Contains(w, StringComparison.CurrentCultureIgnoreCase));
+        return Core.Lists.AddressSearch.MatchesAll(text, words, StringComparison.CurrentCultureIgnoreCase);
     }
 
     sealed class Watch(Action<int> next) : IObserver<int>

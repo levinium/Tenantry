@@ -90,6 +90,77 @@ static class InteractionChecks
             window.Close();
         });
 
+        Check("No matches: typing a word nothing matches empties the Users table (and says so) and a list's Add Member popup (and says so)", () =>
+        {
+            var (window, main, _) = OpenList();
+            var users = main.Users;
+            var search = window.GetVisualDescendants().OfType<TextBox>().First(t => t.IsEffectivelyVisible && t.DataContext == users);
+            search.Focus();
+            Settle();
+            window.KeyTextInput("qqzzx");
+            for (var i = 0; i < 50 && users.SearchText != "qqzzx"; i++)
+                Settle();
+            var grid = window.GetVisualDescendants().OfType<DataGrid>().First(g => g.IsEffectivelyVisible);
+            var shownRows = grid.GetVisualDescendants().OfType<DataGridRow>().Count(r => r.IsEffectivelyVisible);
+            Console.WriteLine($"      users: search '{users.SearchText}', model rows {users.Rows.Count}, grid rows on screen {shownRows}, empty note {users.IsEmpty}");
+            Expect(users.Rows.Count == 0 && shownRows == 0, "the Users table is empty");
+            Expect(users.IsEmpty, "the table says nothing matches");
+
+            // Grouped, then searched again; and a match first, then no match.
+            int Shown() => window.GetVisualDescendants().OfType<DataGrid>().First(g => g.IsEffectivelyVisible)
+                .GetVisualDescendants().OfType<DataGridRow>().Count(r => r.IsEffectivelyVisible);
+            users.SearchText = "";
+            Settle();
+            users.SelectedGroup = users.GroupOptions.First(g => g.Key is not null);
+            Settle();
+            users.SearchText = "a";
+            Settle();
+            Console.WriteLine($"      grouped 'a': model {users.Rows.Count}, on screen {Shown()}");
+            users.SearchText = "aqqzzx";
+            Settle();
+            Console.WriteLine($"      grouped no match: model {users.Rows.Count}, on screen {Shown()}");
+            Expect(Shown() == 0, "a grouped table empties too");
+            users.SelectedGroup = users.GroupOptions.First(g => g.Key is null);
+            users.SearchText = "";
+            Settle();
+
+            main.SelectedSection = main.Sections.Single(s => s.Key == "groups");
+            main.Groups.LoadAsync().GetAwaiter().GetResult();
+            Settle();
+            main.Groups.SearchText = "qqzzx";
+            Settle();
+            Console.WriteLine($"      groups no match: model {main.Groups.Rows.Count}, on screen {Shown()}");
+            Expect(Shown() == 0, "the Groups table empties too");
+            main.Groups.SearchText = "";
+            Settle();
+
+            main.SelectedSection = main.Sections.Single(s => s.Key == "groups");
+            main.Groups.LoadAsync().GetAwaiter().GetResult();
+            Settle();
+            main.OpenGroup(main.Groups.Rows.Cast<GroupSummary>().First(g => g.Kind == GroupKind.Distribution));
+            Settle();
+            var page = (GroupDetailViewModel)main.SelectedTab!;
+            var picker = page.People.MemberPicker;
+            var add = window.GetVisualDescendants().OfType<Tenantry.App.Views.AddButton>().First(a => a.DataContext == picker && a.IsEffectivelyVisible);
+            var open = add.GetVisualDescendants().OfType<Button>().First();
+            open.BringIntoView();
+            Settle();
+            Click(window, open);
+            var flyout = (Flyout)open.Flyout!;
+            Expect(flyout.IsOpen, "Add Member opened its popup");
+            var popupRoot = TopLevel.GetTopLevel(((Control)flyout.Content!))!;
+            var box = ((Control)flyout.Content!).GetVisualDescendants().OfType<TextBox>().First(t => t.IsEffectivelyVisible);
+            box.Focus();
+            Settle();
+            popupRoot.KeyTextInput("qqzzx");
+            Settle();
+            var pickRows = ((Control)flyout.Content!).GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("pickrow") && b.IsEffectivelyVisible);
+            Console.WriteLine($"      add member: query '{picker.Query}', results {picker.Results.Count}, rows on screen {pickRows}, no-match note {picker.ShowNoMatch}");
+            Expect(picker.Query == "qqzzx", "the typed word reached the search");
+            Expect(pickRows == 0 && picker.ShowNoMatch, "the popup shows no rows and says so");
+            window.Close();
+        });
+
         Check("Contacts: a list names its contacts; Add Member's Add an Outside Address opens New Contact for the typed address; the Contacts page opens a contact, whose switch and Delete stage changes", () =>
         {
             var (window, main, _) = OpenList();

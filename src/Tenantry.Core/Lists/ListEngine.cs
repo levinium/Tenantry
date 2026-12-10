@@ -1,7 +1,13 @@
 namespace Tenantry.Core.Lists;
 
 /// <summary>A row with its search text worked out once, so each keystroke is a cheap scan.</summary>
-public sealed record Prepared<T>(T Item, string Haystack);
+/// <param name="Nearby">The search text without addresses' domains (see <see cref="AddressSearch"/>).</param>
+public sealed record Prepared<T>(T Item, string Haystack, string Nearby)
+{
+    public Prepared(T item, string haystack) : this(item, haystack, AddressSearch.WithoutDomains(haystack))
+    {
+    }
+}
 
 public sealed record FacetValue(string Value, int Count);
 
@@ -98,7 +104,7 @@ public sealed class ListEngine<T>
         var condition = Compile(where, now);
         return tokens.Length == 0
             ? row => condition(row.Item)
-            : row => condition(row.Item) && tokens.All(t => row.Haystack.Contains(t, StringComparison.Ordinal));
+            : row => condition(row.Item) && AddressSearch.MatchesAll(row.Haystack, row.Nearby, tokens, StringComparison.Ordinal);
     }
 
     public Func<T, bool> Compile(Condition condition, DateTimeOffset now)
