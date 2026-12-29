@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ms="using:Tenantry.ViewModels.MailSecurity"
              xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:v="using:Tenantry.App.Views"
              x:Class="Tenantry.App.Views.TracePreviewView"
              x:DataType="ms:TracePreviewViewModel">
   <StackPanel Spacing="14">
@@ -88,6 +89,13 @@
           </StackPanel>
         </Button>
       </WrapPanel>
+    </StackPanel>
+
+    <!-- The message itself, from the recipient's mailbox (Full Access needed) -->
+    <Border Classes="divider" IsVisible="{Binding HasLook}" />
+    <StackPanel Spacing="6" IsVisible="{Binding HasLook}">
+      <TextBlock Classes="caption" Text="{Binding LookHint}" TextWrapping="Wrap" IsVisible="{Binding Look.CanLook, FallbackValue=False}" />
+      <v:MessageLookView DataContext="{Binding Look}" />
     </StackPanel>
 
     <Border Classes="divider" />

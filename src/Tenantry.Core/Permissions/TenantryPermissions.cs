@@ -108,6 +108,9 @@ public static class TenantryPermissions
         // message in its mailbox, found by its internet message ID. Basic (no body or attachments) and
         // Shared, so it reaches only mailboxes the admin already has access to.
         "Mail.ReadBasic.Shared",
+        // Viewing a traced message (2026-12-29): its body, headers and .eml from the recipient's
+        // mailbox. Shared and delegated, so still only mailboxes the admin can already open.
+        "Mail.Read.Shared",
         // Intune scripts and remediations, and Intune roles and scope tags (Phase 13, 2026-11-11):
         // their lists were refused (403) without these, seen live.
         "DeviceManagementScripts.ReadWrite.All",

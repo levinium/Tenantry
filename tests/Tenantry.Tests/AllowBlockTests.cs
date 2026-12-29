@@ -108,6 +108,42 @@ public sealed class AllowBlockTests
         Assert.Equal(sent, AllowBlock.SafeNotes(typed));
 
     [Fact]
+    public void A_note_about_a_long_subject_is_cut_to_fit_Exchanges_100_characters()
+    {
+        var subject = string.Concat(Enumerable.Repeat("Quarterly statement for your account ", 6));
+
+        var note = AllowBlock.NoteAbout("Blocked from message trace", subject);
+
+        Assert.Equal(AllowBlock.MaxNotes, note.Length);
+        Assert.StartsWith("Blocked from message trace: \u201CQuarterly statement", note);
+        Assert.EndsWith("…\u201D", note);
+        Assert.Equal("Blocked from quarantine: \u201CYour invoice\u201D", AllowBlock.NoteAbout("Blocked from quarantine", " Your invoice "));
+    }
+
+    [Fact]
+    public void Any_note_still_too_long_is_cut_before_it_is_sent()
+    {
+        var sent = AllowBlock.SafeNotes(new string('n', 150));
+
+        Assert.Equal(AllowBlock.MaxNotes, sent.Length);
+        Assert.EndsWith("…", sent);
+    }
+
+    [Fact]
+    public void Typed_notes_over_the_limit_stop_the_add_and_say_how_long_they_are()
+    {
+        var pipeline = Pipeline();
+        var panel = Panel(pipeline);
+        panel.Values = "spam@bad.example";
+        panel.Notes = new string('n', 120);
+
+        panel.StageCommand.Execute(null);
+
+        Assert.Empty(pipeline.Pending);
+        Assert.Contains(panel.Problems, p => p.Contains("100 characters", StringComparison.Ordinal) && p.Contains("120", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_note_with_quotes_is_sent_with_curly_quotes_from_every_path()
     {
         var exchange = new FakeCmdlets((cmdlet, _) => cmdlet.StartsWith("Get-", StringComparison.Ordinal) ? """[{"Action":"Block","Notes":"x"}]""" : "[]");

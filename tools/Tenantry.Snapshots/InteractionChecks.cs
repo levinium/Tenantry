@@ -260,10 +260,10 @@ static class InteractionChecks
             mail.OpenQuarantined(asked);
             Settle();
             var page = (Tenantry.ViewModels.MailSecurity.QuarantinePreviewViewModel)((Tenantry.ViewModels.MailSecurity.MailRecordPageViewModel)main.SelectedTab!).Content;
-            Click(window, FindButton(window, b => b.Command == page.ShowHeadersCommand && b.IsEffectivelyVisible));
-            for (var i = 0; i < 30 && !page.HasHeaders; i++)
+            Click(window, FindButton(window, b => b.Command == page.Look!.ShowHeadersCommand && b.IsEffectivelyVisible));
+            for (var i = 0; i < 30 && !page.Look!.HasHeaders; i++)
                 Settle();
-            Expect(page.Verdicts.Count >= 4, $"the sender checks are listed ({page.Verdicts.Count})");
+            Expect(page.Look!.Verdicts.Count >= 4, $"the sender checks are listed ({page.Look!.Verdicts.Count})");
             var release = FindButton(window, b => b.Command == page.ReleaseCommand && b.IsEffectivelyVisible);
             Expect((string?)release.Content == "Approve Release", $"a request offers Approve Release, not {release.Content}");
             release.BringIntoView();
@@ -386,6 +386,50 @@ static class InteractionChecks
             });
             Expect(closed is not null && closed.SubmitNote!.Contains("Full Access"), "a mailbox the admin can't open says to get Full Access or use Defender");
             Expect(window.GetVisualDescendants().OfType<Button>().Any(b => b.Command == closed!.CopyNetworkMessageIdCommand && b.IsEffectivelyVisible), "…with the ID Defender asks for");
+        });
+
+        Check("Message trace: Show the Message reads a delivered message from the mailbox as plain text; Check the Sender explains its headers; a mailbox the admin can't open says so instead of the buttons; quarantined and failed mail offer no look", () =>
+        {
+            var (window, main, _) = OpenList();
+            main.SelectedSection = main.Sections.Single(s => s.Key == "mail");
+            var mail = main.MailSecurity!;
+            mail.SelectedPage = Tenantry.ViewModels.MailSecurity.MailSecurityViewModel.Pages.Single(p => p.Key == "trace");
+            Settle();
+            Click(window, FindButton(window, b => b.Command == mail.SearchTraceCommand && b.IsEffectivelyVisible));
+            for (var i = 0; i < 50 && mail.Trace.IsLoading; i++)
+                Settle();
+            var rows = mail.Trace.Rows.Cast<TracedMessage>().ToArray();
+
+            Tenantry.ViewModels.MailSecurity.TracePreviewViewModel Show(TracedMessage m)
+            {
+                mail.Trace.PreviewRow(m);
+                for (var i = 0; i < 10; i++)
+                    Settle();
+                return (Tenantry.ViewModels.MailSecurity.TracePreviewViewModel)mail.Trace.PreviewModel!;
+            }
+
+            foreach (var status in new[] { "Quarantined", "Failed" })
+                Expect(!Show(rows.First(m => m.Status == status)).HasLook, $"{status} mail offers no look");
+
+            // The demo admin can open three mailboxes in four (every fourth message's can't be opened).
+            static int Number(TracedMessage m) => int.Parse(m.TraceId.Replace("demo-t-", "", StringComparison.Ordinal), System.Globalization.CultureInfo.InvariantCulture);
+            var open = Show(rows.First(m => m.Status == "Delivered" && Number(m) % 4 != 3));
+            Click(window, FindButton(window, b => b.Command == open.Look!.ShowHeadersCommand && b.IsEffectivelyVisible));
+            for (var i = 0; i < 10 && !open.Look!.HasHeaders; i++)
+                Settle();
+            Expect(open.Look!.Verdicts.Count >= 3, $"the sender checks are listed ({open.Look.Verdicts.Count})");
+            Click(window, FindButton(window, b => b.Command == open.Look.ShowMessageCommand && b.IsEffectivelyVisible));
+            for (var i = 0; i < 10 && !open.Look.HasBody; i++)
+                Settle();
+            Expect(open.Look.HasBody && !open.Look.Body!.Contains('<'), $"the message shows as plain text: {open.Look.Body}");
+
+            var shut = Show(rows.First(m => m.Status == "Delivered" && Number(m) % 4 == 3));
+            Click(window, FindButton(window, b => b.Command == shut.Look!.ShowMessageCommand && b.IsEffectivelyVisible));
+            for (var i = 0; i < 10 && !shut.Look!.IsNotOpen; i++)
+                Settle();
+            Expect(shut.Look!.IsNotOpen && shut.Look.NotOpen!.Contains("Full Access"), $"a closed mailbox says so: {shut.Look.NotOpen}");
+            Expect(!window.GetVisualDescendants().OfType<Button>().Any(b => b.Command == shut.Look.DownloadCommand && b.IsEffectivelyVisible), "…and offers no buttons that would fail");
+            Expect(window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == shut.Look.NotOpen && t.IsEffectivelyVisible), "…in a note on the page");
         });
 
         Check("Copying: right-clicking a trace step offers the step, its section and the whole preview, laid out as they read; pointing at the sender shows a copy button that copies it; Ctrl+C in a list copies the ticked rows as a table", () =>

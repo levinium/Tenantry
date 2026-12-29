@@ -10,7 +10,7 @@ namespace Tenantry.Demo;
 /// The demo's quarantine and organization-wide message trace: made-up spam, phishing and malware
 /// from example domains to the demo's people. Releasing and deleting change it in memory.
 /// </summary>
-public sealed partial class DemoUserRecords : IMailSecurity
+public sealed partial class DemoUserRecords : IMailSecurity, ITracedMessageReader
 {
     static readonly (string Subject, string Reason, string Policy)[] Held =
     [
@@ -97,6 +97,42 @@ public sealed partial class DemoUserRecords : IMailSecurity
         var preview = await PreviewQuarantinedAsync(identity, cancellationToken);
         var headers = await GetQuarantineHeadersAsync(identity, cancellationToken);
         return System.Text.Encoding.UTF8.GetBytes(headers + "MIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + preview.Body + "\r\n");
+    }
+
+    /// <summary>The demo admin can open three mailboxes in four: every fourth traced message says it can't.</summary>
+    static void CheckOpen(TracedMessage message)
+    {
+        if (!ITracedMessageReader.CanRead(message))
+            throw new InvalidOperationException("Only a message that reached the mailbox (the inbox or junk) can be opened there.");
+        if (int.TryParse(message.TraceId.Replace("demo-t-", "", StringComparison.Ordinal), out var i) && i % 4 == 3)
+            throw new MailboxNotOpenException(message.Recipient, ITracedMessageReader.NotOpenText(message.Recipient));
+    }
+
+    public Task<MessageContent> ReadTracedAsync(TracedMessage message, CancellationToken cancellationToken = default)
+    {
+        CheckOpen(message);
+        return Task.FromResult(new MessageContent(
+            $"<p>Hi,</p><p>Following up on <b>{System.Net.WebUtility.HtmlEncode(message.Subject)}</b>. The details are below and in the attached file.</p><p>Thanks,<br>{message.Sender}</p>",
+            true, message.Size > 200_000 ? ["details.pdf"] : []));
+    }
+
+    public Task<string> GetTracedHeadersAsync(TracedMessage message, CancellationToken cancellationToken = default)
+    {
+        CheckOpen(message);
+        var domain = message.Sender[(message.Sender.IndexOf('@') + 1)..];
+        var spam = message.Status == "FilteredAsSpam";
+        return Task.FromResult($"Received: from mail.{domain} (203.0.113.40) by mx.northgate.example; {message.Received:R}\r\n"
+            + $"Authentication-Results: spf={(spam ? "softfail" : "pass")} (sender IP is 203.0.113.40)\r\n smtp.mailfrom={domain}; dkim=pass (signature was verified)\r\n"
+            + $" header.d={domain};dmarc={(spam ? "fail" : "pass")} action=none header.from={domain};compauth={(spam ? "fail" : "pass")} reason=100\r\n"
+            + $"From: {message.Sender}\r\nTo: {message.Recipient}\r\nSubject: {message.Subject}\r\nDate: {message.Received:R}\r\nMessage-ID: {message.MessageId}\r\n"
+            + $"X-Forefront-Antispam-Report: CIP:203.0.113.40;CTRY:XX;LANG:en;SCL:{(spam ? 5 : 1)};SRV:;IPV:NLI;SFV:{(spam ? "SPM" : "NSPM")};H:mail.{domain};CAT:{(spam ? "SPM" : "NONE")};SFTY:;SFS:;DIR:INB;\r\n");
+    }
+
+    public async Task<byte[]> ExportTracedAsync(TracedMessage message, CancellationToken cancellationToken = default)
+    {
+        var content = await ReadTracedAsync(message, cancellationToken);
+        var headers = await GetTracedHeadersAsync(message, cancellationToken);
+        return System.Text.Encoding.UTF8.GetBytes(headers + "MIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + content.Body + "\r\n");
     }
 
     readonly List<TraceReport> _reports =

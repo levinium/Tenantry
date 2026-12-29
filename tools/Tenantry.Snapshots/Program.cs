@@ -289,7 +289,7 @@ if (args.Contains("--mail-review"))
         }
         mail.OpenQuarantined(mail.Quarantine.Rows.Cast<QuarantinedMessage>().First());
         var held = (Tenantry.ViewModels.MailSecurity.QuarantinePreviewViewModel)((Tenantry.ViewModels.MailSecurity.MailRecordPageViewModel)main.SelectedTab!).Content;
-        held.ShowMessageCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        held.Look!.ShowMessageCommand.ExecuteAsync(null).GetAwaiter().GetResult();
         Settle();
         Render(main, $"m03-quarantine-page-{suffix}", height: 1200);
         main.SelectedTab = mail;
@@ -299,7 +299,7 @@ if (args.Contains("--mail-review"))
         var asked = allHeld.First(m => m.IsRequested && m.Recipients.Count > 1 && m.CanReportFalsePositive);
         mail.OpenQuarantined(asked);
         var request = (Tenantry.ViewModels.MailSecurity.QuarantinePreviewViewModel)((Tenantry.ViewModels.MailSecurity.MailRecordPageViewModel)main.SelectedTab!).Content;
-        request.ShowHeadersCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        request.Look!.ShowHeadersCommand.ExecuteAsync(null).GetAwaiter().GetResult();
         request.ReleaseCommand.Execute(null);
         request.Recipients[^1].IsTicked = false;
         Settle();
@@ -1058,7 +1058,7 @@ foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             var held = mailArea.Quarantine.Rows.Cast<QuarantinedMessage>().First(m => m.Reason == "Phish" && !m.IsReleased);
             mailArea.Quarantine.PreviewRow(held);
             var heldPreview = (Tenantry.ViewModels.MailSecurity.QuarantinePreviewViewModel)mailArea.Quarantine.PreviewModel!;
-            heldPreview.ShowMessageCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+            heldPreview.Look!.ShowMessageCommand.ExecuteAsync(null).GetAwaiter().GetResult();
             heldPreview.AllowSender = true;
             heldPreview.ReleaseCommand.Execute(null);
             Settle();
@@ -1067,7 +1067,7 @@ foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             // A quarantined message as its own page, with the message shown.
             mailArea.OpenQuarantined(mailArea.Quarantine.Rows.Cast<QuarantinedMessage>().First(m => m.Reason == "Malware"));
             var heldPage = (Tenantry.ViewModels.MailSecurity.QuarantinePreviewViewModel)((Tenantry.ViewModels.MailSecurity.MailRecordPageViewModel)editing.SelectedTab!).Content;
-            heldPage.ShowMessageCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+            heldPage.Look!.ShowMessageCommand.ExecuteAsync(null).GetAwaiter().GetResult();
             Settle();
             Render(editing, "mail-quarantine-page-light", height: 1000);
             editing.SelectedTab = mailArea;

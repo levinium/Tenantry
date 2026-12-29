@@ -35,7 +35,7 @@ public static partial class BulkActions
         new("Block the Senders", "Add each sender to the organization's block list: their mail goes to quarantine from now on.", "PersonProhibited",
             (_, _) => Task.FromResult(Plan(selected().Where(m => m.Sender.Length > 0).DistinctBy(m => m.Sender.ToLowerInvariant()), m =>
                 (new AddListEntry(ListEntryChange.TargetFor(ListKind.Sender, m.Sender), ListKind.Sender, true, ListExpiry.Never,
-                    $"Blocked from quarantine: \"{m.Subject}\""), null))),
+                    AllowBlock.NoteAbout("Blocked from quarantine", m.Subject)), null))),
             isCaution: true),
     ];
 }

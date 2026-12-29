@@ -59,6 +59,16 @@ public sealed partial class QuarantinePreviewViewModel : ObservableObject, IDisp
         _pipeline = pipeline;
         _canEdit = canEdit;
         _listed = listed;
+        if (records is not null)
+            Look = new MessageLookViewModel(
+                async ct =>
+                {
+                    var preview = await records.PreviewQuarantinedAsync(message.Identity, ct);
+                    return new MessageContent(preview.Body, preview.IsHtml, preview.Attachments);
+                },
+                ct => records.GetQuarantineHeadersAsync(message.Identity, ct),
+                ct => records.ExportQuarantinedAsync(message.Identity, ct),
+                message.Subject, "Quarantined message");
         var done = message.ReleasedTo ?? [];
         ReleasedText = done.Count > 0 ? $"Already released to {string.Join(", ", done)}." : null;
         foreach (var to in message.Recipients)
@@ -126,6 +136,9 @@ public sealed partial class QuarantinePreviewViewModel : ObservableObject, IDisp
 
     public QuarantinedMessage Message { get; }
 
+    /// <summary>Its text, headers and .eml file, on request (Microsoft records each preview and download).</summary>
+    public MessageLookViewModel? Look { get; }
+
     public string Subject => Message.Subject;
     public string Sender => Message.Sender;
     public string RecipientsText => string.Join(", ", Message.Recipients);
@@ -156,113 +169,6 @@ public sealed partial class QuarantinePreviewViewModel : ObservableObject, IDisp
 
     public string RequestText => "A recipient asked for this message to be released. Approve releases it to the recipients you choose; "
                                  + "Deny keeps it in quarantine (Exchange denies it for every recipient).";
-
-    // ---- The message itself -----------------------------------------------------------------
-
-    [ObservableProperty]
-    public partial bool IsLoadingBody { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasBody))]
-    public partial string? Body { get; private set; }
-
-    public bool HasBody => Body is not null;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasAttachments))]
-    public partial string? AttachmentsText { get; private set; }
-
-    public bool HasAttachments => AttachmentsText is not null;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasBodyError))]
-    public partial string? BodyError { get; private set; }
-
-    public bool HasBodyError => BodyError is not null;
-
-    /// <summary>Reads the message (Microsoft logs each preview). Shown as plain text: nothing in it loads or runs.</summary>
-    [RelayCommand]
-    async Task ShowMessage()
-    {
-        if (_records is null || IsLoadingBody)
-            return;
-        IsLoadingBody = true;
-        BodyError = null;
-        try
-        {
-            var preview = await _records.PreviewQuarantinedAsync(Message.Identity);
-            Body = preview.IsHtml ? PlainText.FromHtml(preview.Body) : preview.Body.Trim();
-            if (Body.Length == 0)
-                Body = "(The message has no text.)";
-            AttachmentsText = preview.Attachments.Count == 0 ? null : "Attachments: " + string.Join(", ", preview.Attachments);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            BodyError = $"Couldn't read the message: {Friendly.Message(e)}";
-        }
-        finally
-        {
-            IsLoadingBody = false;
-        }
-    }
-
-    // ---- Headers: the sender checks and Microsoft's verdict, in words --------------------------
-
-    public ObservableCollection<VerdictRow> Verdicts { get; } = [];
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasHeaders))]
-    public partial string? Headers { get; private set; }
-
-    public bool HasHeaders => Headers is not null;
-
-    [ObservableProperty]
-    public partial bool IsLoadingHeaders { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasHeadersError))]
-    public partial string? HeadersError { get; private set; }
-
-    public bool HasHeadersError => HeadersError is not null;
-
-    /// <summary>The full headers, shown on request under the checks.</summary>
-    [ObservableProperty]
-    public partial bool ShowRawHeaders { get; set; }
-
-    public bool HasNoVerdicts => HasHeaders && Verdicts.Count == 0;
-
-    [RelayCommand]
-    async Task ShowHeaders()
-    {
-        if (_records is null || IsLoadingHeaders)
-            return;
-        IsLoadingHeaders = true;
-        HeadersError = null;
-        try
-        {
-            var text = await _records.GetQuarantineHeadersAsync(Message.Identity);
-            Verdicts.Clear();
-            foreach (var v in MessageHeaders.Verdicts(text))
-                Verdicts.Add(new VerdictRow(v.Check, v.Result, v.Meaning, v.Good switch { true => BadgeKind.Success, false => BadgeKind.Danger, _ => BadgeKind.Neutral }));
-            Headers = text;
-            OnPropertyChanged(nameof(HasNoVerdicts));
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            HeadersError = $"Couldn't read the headers: {Friendly.Message(e)}";
-        }
-        finally
-        {
-            IsLoadingHeaders = false;
-        }
-    }
-
-    [RelayCommand]
-    void CopyHeaders()
-    {
-        if (Headers is not null)
-            Platform.CopyText(Headers);
-    }
 
     // ---- Send to Microsoft -----------------------------------------------------------------
 
@@ -307,47 +213,8 @@ public sealed partial class QuarantinePreviewViewModel : ObservableObject, IDisp
         }
     }
 
-    // ---- Download --------------------------------------------------------------------------
-
-    [ObservableProperty]
-    public partial bool IsDownloading { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasDownloadNote))]
-    public partial string? DownloadNote { get; private set; }
-
-    public bool HasDownloadNote => DownloadNote is not null;
-
-    /// <summary>Saves it as an .eml file (Microsoft records each download). It may be malicious: open it with care.</summary>
-    [RelayCommand]
-    async Task Download()
-    {
-        if (_records is null || IsDownloading)
-            return;
-        IsDownloading = true;
-        DownloadNote = null;
-        try
-        {
-            var bytes = await _records.ExportQuarantinedAsync(Message.Identity);
-            var saved = await Platform.SaveFile(FileName(Message.Subject) + ".eml", "Email Message", "eml", bytes);
-            DownloadNote = saved ? "Saved. It may be harmful: open it only on a computer you can afford to lose, or inspect it as text." : null;
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            DownloadNote = $"Couldn't download it: {Friendly.Message(e)}";
-        }
-        finally
-        {
-            IsDownloading = false;
-        }
-    }
-
-    public static string FileName(string subject)
-    {
-        var bad = Path.GetInvalidFileNameChars().Concat(['/', '\\', ':']).ToHashSet();
-        var name = new string([.. subject.Select(c => bad.Contains(c) ? '-' : c)]).Trim(' ', '.', '-');
-        return name.Length == 0 ? "Quarantined message" : name.Length > 80 ? name[..80].Trim() : name;
-    }
+    /// <summary>A file name from a subject (kept for callers; the look itself saves the file).</summary>
+    public static string FileName(string subject) => MessageLookViewModel.FileName(subject, "Quarantined message");
 
     // ---- Actions ------------------------------------------------------------------------------
 
@@ -494,7 +361,7 @@ public sealed partial class QuarantinePreviewViewModel : ObservableObject, IDisp
         if (PendingBlock is { } pending)
             _pipeline!.Unstage(pending);
         else
-            _pipeline!.Stage(new AddListEntry(SenderTarget, ListKind.Sender, true, ListExpiry.Never, $"Blocked from quarantine: \"{Message.Subject}\""));
+            _pipeline!.Stage(new AddListEntry(SenderTarget, ListKind.Sender, true, ListExpiry.Never, AllowBlock.NoteAbout("Blocked from quarantine", Message.Subject)));
     }
 
     void OnPendingChanged(object? sender, EventArgs e)

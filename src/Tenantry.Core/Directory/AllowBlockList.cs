@@ -81,6 +81,23 @@ public static partial class AllowBlock
         _ => "Spoof",
     };
 
+    /// <summary>The longest note Exchange takes on a block or allow entry (101 characters was refused, seen live).</summary>
+    public const int MaxNotes = 100;
+
+    /// <summary>
+    /// The note Tenantry writes for an entry made from a message, such as
+    /// <c>Blocked from message trace: “Your invoice”</c>, with the subject cut short to fit the limit.
+    /// </summary>
+    public static string NoteAbout(string what, string subject)
+    {
+        var lead = $"{what}: \u201C";
+        var room = MaxNotes - lead.Length - 1;
+        subject = subject.Trim();
+        if (subject.Length > room)
+            subject = subject[..(room - 1)].TrimEnd() + "…";
+        return $"{lead}{subject}\u201D";
+    }
+
     /// <summary>
     /// A note as Exchange can store it. A straight double quote makes Exchange drop the whole
     /// entry: it answers with a row whose Error is "UnableToDeserializePostBody" and creates
@@ -89,6 +106,9 @@ public static partial class AllowBlock
     /// </summary>
     public static string SafeNotes(string notes)
     {
+        // Exchange refuses a longer note ("Remove 1 characters from Notes and retry", seen live at 101).
+        if (notes.Length > MaxNotes)
+            notes = notes[..(MaxNotes - 1)].TrimEnd() + "…";
         if (!notes.Contains('"'))
             return notes;
         var text = new System.Text.StringBuilder(notes.Length);

@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ms="using:Tenantry.ViewModels.MailSecurity"
+             xmlns:c="using:Tenantry.App.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             x:Class="Tenantry.App.Views.MessageLookView"
+             x:DataType="ms:MessageLookViewModel">
+  <!-- Look closer: the message as plain text, its headers explained, or the file itself -->
+  <StackPanel Spacing="14">
+    <Border Classes="banner neutral" IsVisible="{Binding IsNotOpen}">
+      <TextBlock TextWrapping="Wrap" Text="{Binding NotOpen}" />
+    </Border>
+    <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding CanLook}">
+      <Button Command="{Binding ShowMessageCommand}" IsVisible="{Binding !HasBody}"
+              ToolTip.Tip="Shown as plain text, so nothing in it loads or runs">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <ic:FluentIcon Icon="Eye" FontSize="14" />
+          <TextBlock Text="Show the Message" />
+        </StackPanel>
+      </Button>
+      <Button Command="{Binding ShowHeadersCommand}" IsVisible="{Binding !HasHeaders}"
+              ToolTip.Tip="Whether the sender passed SPF, DKIM and DMARC, and Microsoft's spam verdict">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <ic:FluentIcon Icon="ShieldCheckmark" FontSize="14" />
+          <TextBlock Text="Check the Sender" />
+        </StackPanel>
+      </Button>
+      <Button Command="{Binding DownloadCommand}"
+              ToolTip.Tip="Save it as an .eml file. It may be harmful: open it with care.">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <ic:FluentIcon Icon="ArrowDownload" FontSize="14" />
+          <TextBlock Text="Download" />
+        </StackPanel>
+      </Button>
+    </WrapPanel>
+    <TextBlock Classes="caption" Text="{Binding DownloadNote}" IsVisible="{Binding HasDownloadNote}" TextWrapping="Wrap" />
+
+    <StackPanel Spacing="6" IsVisible="{Binding IsLoadingBody}" Orientation="Horizontal">
+      <Panel Width="16" Height="16" VerticalAlignment="Center">
+        <Ellipse Classes="spintrack" />
+        <Arc Classes="spinner" StartAngle="0" SweepAngle="90">
+          <Arc.RenderTransform>
+            <RotateTransform />
+          </Arc.RenderTransform>
+        </Arc>
+      </Panel>
+      <TextBlock Classes="muted" Text="Reading the message…" VerticalAlignment="Center" />
+    </StackPanel>
+    <TextBlock Classes="error" Text="{Binding BodyError}" IsVisible="{Binding HasBodyError}" TextWrapping="Wrap" />
+    <StackPanel Spacing="6" IsVisible="{Binding HasBody}">
+      <TextBlock Classes="label" Text="THE MESSAGE" />
+      <Border Classes="valuerow" MaxHeight="320">
+        <ScrollViewer>
+          <SelectableTextBlock Text="{Binding Body}" TextWrapping="Wrap" />
+        </ScrollViewer>
+      </Border>
+      <TextBlock Classes="caption" Text="{Binding AttachmentsText}" IsVisible="{Binding HasAttachments}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel Spacing="6" IsVisible="{Binding IsLoadingHeaders}" Orientation="Horizontal">
+      <Panel Width="16" Height="16" VerticalAlignment="Center">
+        <Ellipse Classes="spintrack" />
+        <Arc Classes="spinner" StartAngle="0" SweepAngle="90">
+          <Arc.RenderTransform>
+            <RotateTransform />
+          </Arc.RenderTransform>
+        </Arc>
+      </Panel>
+      <TextBlock Classes="muted" Text="Reading the headers…" VerticalAlignment="Center" />
+    </StackPanel>
+    <TextBlock Classes="error" Text="{Binding HeadersError}" IsVisible="{Binding HasHeadersError}" TextWrapping="Wrap" />
+    <StackPanel Spacing="8" IsVisible="{Binding HasHeaders}">
+      <TextBlock Classes="label" Text="THE SENDER CHECKS" />
+      <TextBlock Classes="muted" Text="The headers don't say how the sender was checked." IsVisible="{Binding HasNoVerdicts}" TextWrapping="Wrap" />
+      <ItemsControl ItemsSource="{Binding Verdicts}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="ms:VerdictRow">
+            <Border Classes="valuerow">
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="2">
+                <TextBlock Text="{Binding Check}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <c:Badge Grid.Column="1" Text="{Binding Result}" Kind="{Binding Kind}" VerticalAlignment="Top" />
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="muted" Text="{Binding Meaning}" TextWrapping="Wrap" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <ToggleButton IsChecked="{Binding ShowRawHeaders}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ic:FluentIcon Icon="TextDescription" FontSize="14" />
+            <TextBlock Text="Full Headers" />
+          </StackPanel>
+        </ToggleButton>
+        <Button Command="{Binding CopyHeadersCommand}" ToolTip.Tip="Copy the full headers (to paste into a header analyzer or a support ticket)">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ic:FluentIcon Icon="Copy" FontSize="14" />
+            <TextBlock Text="Copy Headers" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+      <Border Classes="valuerow" MaxHeight="320" IsVisible="{Binding ShowRawHeaders}">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto">
+          <SelectableTextBlock Classes="code" Text="{Binding Headers}" />
+        </ScrollViewer>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

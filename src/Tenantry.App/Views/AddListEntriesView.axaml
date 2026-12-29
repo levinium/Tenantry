@@ -37,7 +37,7 @@
         </StackPanel>
         <StackPanel Spacing="4" IsVisible="{Binding HasExpiry}">
           <TextBlock Classes="label" Text="NOTE (OPTIONAL)" />
-          <TextBox Text="{Binding Notes}" PlaceholderText="Why: a ticket number, what it was" />
+          <TextBox Text="{Binding Notes}" PlaceholderText="Why: a ticket number, what it was (up to 100 characters)" MaxLength="100" />
         </StackPanel>
         <StackPanel Spacing="4" IsVisible="{Binding IsSpoof}">
           <TextBlock Classes="label" Text="SENDING INFRASTRUCTURE" />

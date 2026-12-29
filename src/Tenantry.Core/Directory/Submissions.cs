@@ -81,10 +81,36 @@ public sealed record ThreatSubmission(string Id, string Kind, bool ByUser, strin
 /// The admin can't open the recipient's mailbox, so Microsoft can't be pointed at the message.
 /// Admins can't read other people's mail by default; Full Access to the mailbox allows it.
 /// </summary>
-public sealed class MailboxNotOpenException(string mailbox)
-    : Exception($"You can't open {mailbox}'s mailbox, so Tenantry can't point Microsoft at the message. Give yourself Full Access to the mailbox, or report it in the Defender portal.")
+/// <param name="message">What it stops; the default is for sending the message to Microsoft.</param>
+public sealed class MailboxNotOpenException(string mailbox, string? message = null)
+    : Exception(message ?? $"You can't open {mailbox}'s mailbox, so Tenantry can't point Microsoft at the message. Give yourself Full Access to the mailbox, or report it in the Defender portal.")
 {
     public string Mailbox { get; } = mailbox;
+}
+
+/// <summary>A message's content for a preview: shown as plain text, with its attachments' names.</summary>
+public sealed record MessageContent(string Body, bool IsHtml, IReadOnlyList<string> Attachments);
+
+/// <summary>
+/// A traced message read from the recipient's mailbox. Only works for a mailbox the admin can
+/// already open (Full Access): admins can't read other people's mail by default. A quarantined
+/// message is read from quarantine instead.
+/// </summary>
+public interface ITracedMessageReader
+{
+    Task<MessageContent> ReadTracedAsync(TracedMessage message, CancellationToken cancellationToken = default);
+
+    Task<string> GetTracedHeadersAsync(TracedMessage message, CancellationToken cancellationToken = default);
+
+    /// <summary>The message as an .eml file's bytes.</summary>
+    Task<byte[]> ExportTracedAsync(TracedMessage message, CancellationToken cancellationToken = default);
+
+    /// <summary>It reached the mailbox (the inbox or junk), so it can be looked for there.</summary>
+    static bool CanRead(TracedMessage message) =>
+        message.MessageId is { Length: > 0 } && message.Recipient.Length > 0 && message.Status is "Delivered" or "FilteredAsSpam";
+
+    static string NotOpenText(string mailbox) =>
+        $"You can't open {mailbox}'s mailbox, so Tenantry can't show this message. Only someone with Full Access to the mailbox can read it.";
 }
 
 /// <summary>Where Outlook's Report button sends people's reports.</summary>

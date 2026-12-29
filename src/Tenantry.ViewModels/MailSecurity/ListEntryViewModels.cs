@@ -140,6 +140,8 @@ public sealed partial class AddListEntriesViewModel : ObservableObject
         var kind = Kind.Value;
         if (IsOnDate && (ExpiryDate is not { } date || date.Date <= _now().Date))
             problems.Add("Choose an expiry date after today.");
+        if (!IsSpoof && Notes.Trim().Length > AllowBlock.MaxNotes)
+            problems.Add($"Shorten the notes to {AllowBlock.MaxNotes} characters (Exchange's limit; they're {Notes.Trim().Length}).");
         if (IsSpoof && AllowBlock.Problem(ListKind.Sender, Infrastructure) is { } infraProblem && !System.Net.IPAddress.TryParse(Infrastructure.Split('/')[0], out _))
             problems.Add($"Sending infrastructure: {infraProblem}");
         var listed = _existing().Where(e => e.Kind == kind).Select(e => e.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -165,7 +167,8 @@ public sealed partial class AddListEntriesViewModel : ObservableObject
             return;
         var (changes, problems) = Plan();
         // A setting problem (the date, the infrastructure) stops everything; bad lines only skip themselves.
-        if (problems.Any(p => p.StartsWith("Choose", StringComparison.Ordinal) || p.StartsWith("Sending", StringComparison.Ordinal)) || changes.Count == 0)
+        if (problems.Any(p => p.StartsWith("Choose", StringComparison.Ordinal) || p.StartsWith("Sending", StringComparison.Ordinal) || p.StartsWith("Shorten", StringComparison.Ordinal))
+            || changes.Count == 0)
         {
             Problems = problems;
             Result = null;

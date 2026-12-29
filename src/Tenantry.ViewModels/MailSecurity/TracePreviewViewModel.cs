@@ -46,12 +46,23 @@ public sealed partial class TracePreviewViewModel : ObservableObject, IDisposabl
         _canEdit = canEdit ?? Availability.Yes;
         _listed = listed;
         SubmitAs = SubmitCategories.First(c => c.Value == (message.Status == "Quarantined" ? "notJunk" : "phishing"));
+        // Delivered or junked: it's in the recipient's mailbox, which the admin may be able to open.
+        if (records is ITracedMessageReader reader && ITracedMessageReader.CanRead(message))
+            Look = new MessageLookViewModel(ct => reader.ReadTracedAsync(message, ct), ct => reader.GetTracedHeadersAsync(message, ct),
+                ct => reader.ExportTracedAsync(message, ct), message.Subject, "Traced message");
         if (_pipeline is not null)
             _pipeline.Changed += OnPendingChanged;
         _ = LoadAsync();
     }
 
     public TracedMessage Message { get; }
+
+    /// <summary>Its text, headers and .eml file from the recipient's mailbox; null when it didn't reach one.</summary>
+    public MessageLookViewModel? Look { get; }
+
+    public bool HasLook => Look is not null;
+
+    public string LookHint => $"Read from {Message.Recipient}'s mailbox: you need Full Access to it.";
 
     public string Subject => Message.Subject;
     public string Sender => Message.Sender;
@@ -186,7 +197,7 @@ public sealed partial class TracePreviewViewModel : ObservableObject, IDisposabl
                 return;
         }
         _pipeline!.Stage(new AddListEntry(SenderTarget, ListKind.Sender, block, block ? ListExpiry.Never : ListExpiry.AllowDefault,
-            $"{(block ? "Blocked" : "Allowed")} from message trace: \"{Message.Subject}\""));
+            AllowBlock.NoteAbout($"{(block ? "Blocked" : "Allowed")} from message trace", Message.Subject)));
     }
 
     // ---- Send to Microsoft -------------------------------------------------------------------
