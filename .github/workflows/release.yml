@@ -131,41 +131,34 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "upload $rid failed" }
           }
 
-  # Tags only: installed copies read the release lists (releases.<rid>.json) from the updates
-  # branch, so their checks don't count as release downloads; packages still come from the
-  # releases. Each list is merged into the branch's copy (same file name: this release's entry wins).
-  # macOS runners are often unavailable (the job waits, then is cancelled unrun), so a release
-  # doesn't wait on them: the lists of the platforms that built are published, and Windows and
-  # Linux must be among them. Rerunning the failed macOS jobs later adds them (this job reruns too).
-  feed:
-    name: Publish the update lists
-    needs: package
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.package.result != 'skipped' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: tenantry-*
-          path: packs
-          merge-multiple: true
-
-      - name: Windows and Linux built
-        run: |
-          for rid in win-x64 win-arm64 linux-x64; do
-            [ -f "packs/releases.$rid.json" ] || { echo "::error::No $rid package: not publishing the update lists"; exit 1; }
-          done
-          ls packs/releases.*.json
-
-      - name: Merge into the updates branch
+      # Tags only: installed copies read the release lists (releases.<rid>.json) from the updates
+      # branch, so their checks don't count as release downloads; packages still come from the
+      # releases. Each platform publishes its own lists as soon as its packages are on the release:
+      # macOS runners are often unavailable (the job waits, then is cancelled unrun), and a waiting
+      # job must not hold the others back. Each list is merged into the branch's copy (same file
+      # name: this release's entry wins). Jobs finishing together race on the branch, so a rejected
+      # push reads the branch again and merges again.
+      - name: Publish the update lists
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ matrix.name }}
         run: |
+          # A Python that runs (on Windows "python3" can be a placeholder that only opens the Store).
+          py=""
+          for candidate in python3 python; do
+            if "$candidate" -c "" 2>/dev/null; then py=$candidate; break; fi
+          done
+          [ -n "$py" ] || { echo "::error::No Python to merge the update lists"; exit 1; }
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if ! git clone --depth 1 --branch updates "$remote" feed; then
-            git init -b updates feed
-            git -C feed remote add origin "$remote"
-          fi
-          python3 - <<'EOF'
+          for attempt in 1 2 3 4 5 6; do
+            rm -rf feed
+            if ! git clone -q --depth 1 --branch updates "$remote" feed; then
+              git init -q -b updates feed
+              git -C feed remote add origin "$remote"
+            fi
+            "$py" - <<'EOF' || { echo "::error::Merging the update lists failed"; exit 1; }
           import glob, json, os
           for path in sorted(glob.glob('packs/releases.*.json')):
               target = os.path.join('feed', os.path.basename(path))
@@ -173,11 +166,17 @@ jobs:
               old = json.load(open(target, encoding='utf-8-sig')) if os.path.exists(target) else {'Assets': []}
               names = {a['FileName'] for a in new['Assets']}
               new['Assets'] = [a for a in old['Assets'] if a['FileName'] not in names] + new['Assets']
-              json.dump(new, open(target, 'w', encoding='utf-8'), indent=2)
+              json.dump(new, open(target, 'w', encoding='utf-8', newline='\n'), indent=2)
               print(os.path.basename(path), len(new['Assets']), 'entries')
           EOF
-          cd feed
-          git add releases.*.json
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Update lists for ${GITHUB_REF_NAME}" || exit 0
-          git push origin updates
+            git -C feed add releases.*.json
+            git -C feed -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Update lists for ${GITHUB_REF_NAME} (${PLATFORM})" || exit 0
+            if git -C feed push -q origin updates; then
+              echo "Published on attempt $attempt"
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "::error::Couldn't publish the update lists"
+          exit 1
