@@ -96,7 +96,9 @@ public sealed class PageRefreshTests
     [Fact]
     public async Task A_change_microsoft_365_hadnt_shown_yet_is_looked_at_again_a_moment_later()
     {
-        MainViewModel.LookAgainAfter = TimeSpan.FromMilliseconds(20);
+        // Longer than one read takes: at 20 ms a slow CI machine was still in the first read when
+        // the second began, so the second never showed as a read starting (seen on ubuntu-latest).
+        MainViewModel.LookAgainAfter = TimeSpan.FromMilliseconds(500);
         var (vm, directory, pipeline, executor) = await Demo();
         var (page, mailReads) = await ListPage(vm, directory);
         var someone = (await directory.GetUsersAsync(Ct)).First(u => page.Group.Members.All(m => m.Id != u.Id));
