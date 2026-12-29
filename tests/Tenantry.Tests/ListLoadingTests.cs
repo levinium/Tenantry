@@ -53,4 +53,19 @@ public sealed class ListLoadingTests
         Assert.False(list.IsLoading);
         Assert.NotNull(list.LoadError);
     }
+
+    [Fact]
+    public async Task A_list_without_pages_opens_a_row_by_selecting_it_rather_than_doing_nothing()
+    {
+        var list = DataListViewModel.Create(Definition, _ => Task.FromResult<IReadOnlyList<Row>>([new Row("1", "One"), new Row("2", "Two")]), null);
+        await list.ReloadAsync(Ct);
+        list.IsPreviewOpen = false;
+
+        list.OpenRow(list.Rows[1]);
+        Assert.Same(list.Rows[1], list.SelectedRow);
+        Assert.True(list.IsPreviewOpen);
+
+        list.MenuFor(list.Rows[0]).First(m => m.Label == "Open").Run!();
+        Assert.Same(list.Rows[0], list.SelectedRow);
+    }
 }

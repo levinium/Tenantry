@@ -292,7 +292,7 @@ public sealed partial class MailDomainsViewModel : ObservableObject
         _records = records;
         Pipeline = pipeline;
         _canEdit = canEdit;
-        List = DataListViewModel.Create(MailSecurityLists.Domains(d => new MailDomainRow(d, this)), LoadAsync, _ => { }, listState, now);
+        List = DataListViewModel.Create(MailSecurityLists.Domains(d => new MailDomainRow(d, this)), LoadAsync, null, listState, now);
         List.PrimaryAction = null;
         List.HasRecordPages = false;
         List.SecondaryAction = new ListPrimaryAction("Check Again", "ArrowSync", true, "Read Exchange and DNS again (after publishing a record)", () => _ = Refresh());

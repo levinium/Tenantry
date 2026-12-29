@@ -133,10 +133,9 @@ public sealed partial class MailSecurityViewModel : TabViewModel
         Quarantine = DataListViewModel.Create(
             MailSecurityLists.Quarantine(m => new QuarantinePreviewViewModel(m, records, pipeline, canEdit, () => _entries)),
             LoadQuarantineAsync, row => OpenQuarantined((QuarantinedMessage)row), listState, _now);
-        var follow = new TraceActions(TraceFrom, TraceTo, FindInQuarantine);
-        Trace = DataListViewModel.Create(
-            MailSecurityLists.Trace(m => new TracePreviewViewModel(m, records, follow, pipeline, canEdit, () => _entries, IsOwnAddress)),
-            LoadTraceAsync, _ => { }, listState, _now);
+        _traceActions = new TraceActions(TraceFrom, TraceTo, FindInQuarantine);
+        Trace = DataListViewModel.Create(MailSecurityLists.Trace(TracePage), LoadTraceAsync,
+            row => { if (_tabs is null) Trace!.PreviewRow(row); else OpenTraced((TracedMessage)row); }, listState, _now);
         Reports = new TraceReportsViewModel(records, account, now);
         Blocked = new BlockedSendersViewModel(records as IMailDomainRecords, pipeline, canEdit, openPerson,
             () => SelectedPage = Pages.Single(p => p.Key == "lists"));
@@ -156,7 +155,7 @@ public sealed partial class MailSecurityViewModel : TabViewModel
         PresetPolicies = new PresetPoliciesViewModel(records as IPresetPolicyRecords, pipeline, canEdit);
         FlowReports = new MailFlowReportsViewModel(records as IMailFlowReports, TraceFrom, TraceTo, _now);
         Spoofed = DataListViewModel.Create(MailSecurityLists.Spoofed(s => new SpoofPreviewViewModel(s, pipeline, canEdit)),
-            async ct => org is null ? [] : await org.GetSpoofedSendersAsync(ct), _ => { }, listState, _now);
+            async ct => org is null ? [] : await org.GetSpoofedSendersAsync(ct), null, listState, _now);
         Spoofed.PrimaryAction = null;
         Spoofed.HasRecordPages = false;
         Spoofed.EmptyText = "Microsoft hasn't seen anyone sending as another domain.";
@@ -183,9 +182,10 @@ public sealed partial class MailSecurityViewModel : TabViewModel
             list.HasRecordPages = false;
         }
         // A rule opens as its own page: the editor, read-only for an admin who can't change rules.
-        // Quarantined messages and block/allow entries open as pages too; a trace result has nothing more than its preview.
+        // Quarantined messages, traced messages and block/allow entries open as pages too.
         Rules.HasRecordPages = CanOpenRulePage;
         Quarantine.HasRecordPages = _tabs is not null;
+        Trace.HasRecordPages = _tabs is not null;
         Entries.HasRecordPages = _tabs is not null;
         Trace.EmptyText = "Choose what to look for above, then press Search.";
         Quarantine.EmptyText = "Nothing in quarantine matches these filters.";
@@ -425,6 +425,22 @@ public sealed partial class MailSecurityViewModel : TabViewModel
     }
 
     QuarantinePreviewViewModel QuarantinePage(QuarantinedMessage message) => new(message, _records, _pipeline, _canEdit, () => _entries);
+
+    readonly TraceActions _traceActions;
+
+    /// <summary>
+    /// Opens a traced message as its own page, or switches to it. One trace id covers every
+    /// recipient of a message, so the key names the recipient too.
+    /// </summary>
+    public void OpenTraced(TracedMessage message)
+    {
+        var key = $"trace:{message.TraceId}:{message.Recipient}";
+        _tabs?.OpenTab(t => t is MailRecordPageViewModel p && p.Key == key,
+            () => Follow(new MailRecordPageViewModel(key, $"Trace: {message.Subject}", TracePage(message))));
+    }
+
+    TracePreviewViewModel TracePage(TracedMessage message) =>
+        new(message, _records, _traceActions, _pipeline, _canEdit, () => _entries, IsOwnAddress);
 
     /// <summary>Opens a block or allow entry as its own page, or switches to it.</summary>
     public void OpenEntry(ListEntry entry)

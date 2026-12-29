@@ -476,7 +476,7 @@ public sealed partial class ConnectorsViewModel : LivePage
         : base(pipeline, canEdit)
     {
         _records = records;
-        List = DataListViewModel.Create(MailSecurityLists.Connectors(c => new ConnectorPreviewViewModel(c, this, Context)), ReadAsync, _ => { }, listState, now);
+        List = DataListViewModel.Create(MailSecurityLists.Connectors(c => new ConnectorPreviewViewModel(c, this, Context)), ReadAsync, null, listState, now);
         List.PrimaryAction = null;
         List.HasRecordPages = false;
         List.SecondaryAction = new ListPrimaryAction("Refresh", "ArrowSync", true, "Read the connectors from Exchange again", () => _ = Refresh());

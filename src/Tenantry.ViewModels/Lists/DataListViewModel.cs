@@ -52,9 +52,16 @@ public sealed partial class DataListViewModel : TabViewModel
         Restore();
     }
 
+    /// <param name="open">What opening a row does (its name link, Open in its menu, Enter). Null for a
+    /// list whose rows have no page of their own: opening one shows it in the preview, so the link
+    /// and Open never do nothing.</param>
     public static DataListViewModel Create<T>(ListDefinition<T> definition, Func<CancellationToken, Task<IReadOnlyList<T>>> load,
-        Action<T> open, IListStateStore? store = null, Func<DateTimeOffset>? now = null, bool canClose = false) where T : notnull =>
-        new(new ListSource<T>(definition, load, open), store ?? new MemoryListStateStore(), now, canClose);
+        Action<T>? open, IListStateStore? store = null, Func<DateTimeOffset>? now = null, bool canClose = false) where T : notnull
+    {
+        DataListViewModel? list = null;
+        list = new(new ListSource<T>(definition, load, open ?? (row => list!.PreviewRow(row))), store ?? new MemoryListStateStore(), now, canClose);
+        return list;
+    }
 
     readonly bool _canClose;
     public override string Title => _source.Title;

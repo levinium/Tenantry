@@ -68,7 +68,7 @@ public sealed partial class ReportsAreaViewModel : TabViewModel
         Reports = new AppSection("reports", "Reports", "DataBarVertical", BuildAsync, "Counting from the local copy…");
         ChangeLog = DataListViewModel.Create(ChangeLogList.Definition(e => Preview(e, openTarget)),
             // A year of bulk edits is a lot to read: off the window's thread.
-            ct => Task.Run(() => (IReadOnlyList<ChangeLogEntry>)(pipeline?.Log.All() ?? []), ct), _ => { }, listState, now);
+            ct => Task.Run(() => (IReadOnlyList<ChangeLogEntry>)(pipeline?.Log.All() ?? []), ct), null, listState, now);
         ChangeLog.HasRecordPages = false;
         ChangeLog.EmptyText = pipeline is null ? "This tenant can't be changed here, so nothing has been logged." : "No changes match.";
         if (pipeline is not null)

@@ -81,7 +81,7 @@ public sealed partial class UsageReportsViewModel : ObservableObject
             var read = _records is null ? new UsageReportRead([], "Usage reports aren't available for this tenant.") : await _records.GetUsageReportAsync(Report, Period);
             Note = read.Note ?? (read.Rows.Any(Concealed) ? "Names are hidden behind codes. To see them, turn off Hide Names in Reports on Report Privacy (Settings)." : null);
             var rows = read.Rows.Select((r, i) => new UsageRow(i.ToString(CultureInfo.InvariantCulture), r)).ToArray();
-            var list = DataListViewModel.Create(Definition(Report, read.Rows), _ => Task.FromResult<IReadOnlyList<UsageRow>>(rows), _ => { }, _listState, _now);
+            var list = DataListViewModel.Create(Definition(Report, read.Rows), _ => Task.FromResult<IReadOnlyList<UsageRow>>(rows), null, _listState, _now);
             list.HasRecordPages = false;
             list.SecondaryAction = new ListPrimaryAction("Refresh", "ArrowSync", true, "Read the report from Microsoft again", () => _ = Load(force: true));
             list.EmptyText = "Microsoft has nothing for this period.";

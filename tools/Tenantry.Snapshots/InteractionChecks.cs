@@ -2283,6 +2283,36 @@ static class InteractionChecks
             window.Close();
         });
 
+        Check("Message trace: clicking a message's subject, or Open in its menu, opens it as its own page with the message viewer", () =>
+        {
+            var (window, main, _) = OpenList();
+            main.SelectedSection = main.Sections.Single(s => s.Key == "mail");
+            var mail = main.MailSecurity!;
+            mail.SelectedPage = Tenantry.ViewModels.MailSecurity.MailSecurityViewModel.Pages.Single(p => p.Key == "trace");
+            Settle();
+            Click(window, FindButton(window, b => b.Command == mail.SearchTraceCommand && b.IsEffectivelyVisible));
+            for (var i = 0; i < 50 && mail.Trace.IsLoading; i++)
+                Settle();
+            var rows = mail.Trace.Rows.Cast<TracedMessage>().Where(m => m.Status == "Delivered").Take(2).ToArray();
+            Expect(rows.Length == 2, "two delivered messages were traced");
+
+            Click(window, FindButton(window, b => b.Classes.Contains("namelink") && ReferenceEquals(b.DataContext, rows[0])));
+            Expect(main.SelectedTab is Tenantry.ViewModels.MailSecurity.MailRecordPageViewModel { Content: Tenantry.ViewModels.MailSecurity.TracePreviewViewModel t } && t.Message == rows[0],
+                "the subject link opened the message's page");
+            for (var i = 0; i < 10; i++)
+                Settle();
+            Expect(window.GetVisualDescendants().OfType<Tenantry.App.Views.MessageLookView>().Any(v => v.IsEffectivelyVisible), "the page shows the message viewer");
+
+            main.SelectedTab = mail;
+            Settle();
+            mail.Trace.MenuFor(rows[1]).First(m => m.Label == "Open").Run!();
+            Settle();
+            Expect(main.SelectedTab is Tenantry.ViewModels.MailSecurity.MailRecordPageViewModel { Content: Tenantry.ViewModels.MailSecurity.TracePreviewViewModel t2 } && t2.Message == rows[1],
+                "Open in the menu opened the other message's page");
+            Expect(mail.Trace.HasRecordPages, "trace rows offer Open Full Record");
+            window.Close();
+        });
+
         Check("Preview pane: turning it off in one list turns it off in every list", () =>
         {
             var (window, main, _) = OpenList();

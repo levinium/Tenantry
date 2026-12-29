@@ -333,7 +333,7 @@ public sealed partial class ReportedMessagesViewModel : ObservableObject
     {
         Routing = new ReportRoutingEditor(records, pipeline, canEdit);
         Submissions = DataListViewModel.Create(MailSecurityLists.Submissions(s => new SubmissionPreviewViewModel(s, pipeline, canEdit)),
-            async ct => records is null ? [] : await records.GetSubmissionsAsync(ct), _ => { }, listState, now);
+            async ct => records is null ? [] : await records.GetSubmissionsAsync(ct), null, listState, now);
         Submissions.PrimaryAction = null;
         Submissions.HasRecordPages = false;
         Submissions.EmptyText = "Nobody has reported anything in the last 30 days.";

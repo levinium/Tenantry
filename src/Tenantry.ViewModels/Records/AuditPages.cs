@@ -111,7 +111,7 @@ public sealed partial class AuditLogViewModel : ObservableObject, IDisposable
         _delay = delay ?? Task.Delay;
         People = new ChipPicker("Add a person: type a name", "Add a Person", () => GroupAccess.People(_index), () => { });
         RecordTypes = [.. AuditRecordTypes.Common.Select(t => new CheckOption(t.Value, t.Label, () => { }))];
-        Results = DataListViewModel.Create(Definition, _ => Task.FromResult(_shown), _ => { }, listState, now);
+        Results = DataListViewModel.Create(Definition, _ => Task.FromResult(_shown), null, listState, now);
         Results.HasRecordPages = false;
         Results.EmptyText = "Choose a finished search to see its records.";
         SetRange(Ranges[1]);
