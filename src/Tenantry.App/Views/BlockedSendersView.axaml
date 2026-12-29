@@ -9,17 +9,31 @@
       <StackPanel Spacing="12">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Spacing="4">
-            <TextBlock Classes="h3" Text="Blocked Senders" />
+            <TextBlock Classes="h3" Text="Restricted Users" />
             <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="People Microsoft stopped from sending because their account sent spam. Their mail bounces with 5.1.8. It's usually a hacked account: secure it first (Respond to Compromise on their page), then unblock it." />
+                       Text="People in your organization whom Microsoft stopped from sending, because their account sent spam. Their mail bounces with 5.1.8. It's usually a hacked account: secure it first (Respond to Compromise on their page), then let them send again." />
           </StackPanel>
-          <Button Grid.Column="1" Command="{Binding RefreshCommand}" VerticalAlignment="Top" ToolTip.Tip="Read the blocked senders again">
+          <Button Grid.Column="1" Command="{Binding RefreshCommand}" VerticalAlignment="Top" ToolTip.Tip="Read the restricted users again">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <ic:FluentIcon Icon="ArrowSync" FontSize="14" />
               <TextBlock Text="Refresh" />
             </StackPanel>
           </Button>
         </Grid>
+        <!-- The page people land on when they want to block someone: point them to the right one. -->
+        <Border Classes="banner info" IsVisible="{Binding CanOpenBlockLists}">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <ic:FluentIcon Icon="Info" FontSize="16" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Text="Want to block an email address or domain yourself? That's done in Block and Allow Lists. This page only lists people Microsoft has stopped." />
+            <Button Grid.Column="2" Classes="accent" Command="{Binding OpenBlockListsCommand}" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <ic:FluentIcon Icon="ShieldProhibited" FontSize="14" />
+                <TextBlock Text="Go to Block and Allow Lists" />
+              </StackPanel>
+            </Button>
+          </Grid>
+        </Border>
         <Border Classes="banner neutral" IsVisible="{Binding !CanEdit}">
           <TextBlock TextWrapping="Wrap" Text="{Binding EditReason}" />
         </Border>
@@ -32,11 +46,11 @@
               </Arc.RenderTransform>
             </Arc>
           </Panel>
-          <TextBlock Classes="muted" Text="Reading the blocked senders…" VerticalAlignment="Center" />
+          <TextBlock Classes="muted" Text="Reading the restricted users…" VerticalAlignment="Center" />
         </StackPanel>
         <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding HasError}" TextWrapping="Wrap" />
         <Border Classes="banner success" IsVisible="{Binding IsEmpty}">
-          <TextBlock TextWrapping="Wrap" Text="Nobody is blocked from sending." />
+          <TextBlock TextWrapping="Wrap" Text="Nobody in your organization is stopped from sending." />
         </Border>
         <ItemsControl ItemsSource="{Binding Senders}">
           <ItemsControl.ItemTemplate>

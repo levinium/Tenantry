@@ -38,7 +38,9 @@ public sealed partial class MailSecurityViewModel : TabViewModel
         new("rules", "Mail Flow Rules", "ArrowRouting"),
         new("lists", "Block and Allow Lists", "ShieldProhibited"),
         new("reports", "Trace Reports", "DocumentTable"),
-        new("blocked", "Blocked Senders", "PersonProhibited"),
+        // Microsoft's "restricted users": people in the organization it stopped from sending. Not
+        // where an outside sender is blocked (that's Block and Allow Lists), so not called "Blocked Senders".
+        new("blocked", "Restricted Users", "PersonProhibited"),
         new("domains", "Email Authentication", "ShieldCheckmark"),
         new("reported", "Reported Messages", "Flag"),
         new("accepted", "Accepted Domains", "GlobeShield"),
@@ -136,7 +138,8 @@ public sealed partial class MailSecurityViewModel : TabViewModel
             MailSecurityLists.Trace(m => new TracePreviewViewModel(m, records, follow, pipeline, canEdit, () => _entries, IsOwnAddress)),
             LoadTraceAsync, _ => { }, listState, _now);
         Reports = new TraceReportsViewModel(records, account, now);
-        Blocked = new BlockedSendersViewModel(records as IMailDomainRecords, pipeline, canEdit, openPerson);
+        Blocked = new BlockedSendersViewModel(records as IMailDomainRecords, pipeline, canEdit, openPerson,
+            () => SelectedPage = Pages.Single(p => p.Key == "lists"));
         Domains = new MailDomainsViewModel(records as IMailDomainRecords, pipeline, canEdit, listState, _now);
         Reported = new ReportedMessagesViewModel(records as ISubmissionRecords, pipeline, canEdit, listState, _now);
         var org = records as IExchangeOrgRecords;

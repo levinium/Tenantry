@@ -461,7 +461,7 @@ static class InteractionChecks
             window.Close();
         });
 
-        Check("Blocked senders and email authentication: Unblock stages an unblock; Turn Signing On waits for DNS; Set Up DKIM stages the keys", () =>
+        Check("Restricted users and email authentication: Unblock stages an unblock; Go to Block and Allow Lists opens it; Turn Signing On waits for DNS; Set Up DKIM stages the keys", () =>
         {
             var (window, main, _) = OpenList();
             main.SelectedSection = main.Sections.Single(s => s.Key == "mail");
@@ -475,6 +475,13 @@ static class InteractionChecks
             Click(window, unblock);
             Expect(main.Pending!.Rows.Any(r => r.Change is UnblockSender), "Unblock staged an unblock");
             main.Pending.DiscardAllCommand.Execute(null);
+
+            // Restricted Users isn't where an outside sender is blocked: its banner button opens Block and Allow Lists.
+            Expect(mail.SelectedPage.Title == "Restricted Users", $"the page is called Restricted Users ({mail.SelectedPage.Title})");
+            var goLists = FindButton(window, b => b.Command == mail.Blocked.OpenBlockListsCommand && b.IsEffectivelyVisible);
+            Click(window, goLists);
+            Settle();
+            Expect(mail.SelectedPage.Key == "lists", $"Go to Block and Allow Lists opened it ({mail.SelectedPage.Key})");
 
             mail.SelectedPage = Tenantry.ViewModels.MailSecurity.MailSecurityViewModel.Pages.Single(p => p.Key == "domains");
             for (var i = 0; i < 30 && !mail.Domains.IsLoaded; i++)

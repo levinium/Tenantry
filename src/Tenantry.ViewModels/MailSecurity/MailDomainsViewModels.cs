@@ -61,9 +61,20 @@ public sealed partial class BlockedSendersViewModel : ObservableObject
     readonly Availability _canEdit;
     readonly Func<string, Action?>? _openPerson;
 
+    /// <summary>This page lists people Microsoft stopped; blocking an outside sender is done in Block and Allow Lists.</summary>
+    public bool CanOpenBlockLists => _openBlockLists is not null;
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    void OpenBlockLists() => _openBlockLists?.Invoke();
+
+    readonly Action? _openBlockLists;
+
     /// <param name="openPerson">An address's person in Tenantry, to open their page; null when not one of ours.</param>
-    public BlockedSendersViewModel(IMailDomainRecords? records, ChangePipeline? pipeline, Availability canEdit, Func<string, Action?>? openPerson = null)
+    /// <param name="openBlockLists">Opens Block and Allow Lists, where outside senders are blocked.</param>
+    public BlockedSendersViewModel(IMailDomainRecords? records, ChangePipeline? pipeline, Availability canEdit, Func<string, Action?>? openPerson = null,
+        Action? openBlockLists = null)
     {
+        _openBlockLists = openBlockLists;
         _records = records;
         _pipeline = pipeline;
         _canEdit = canEdit;
@@ -122,7 +133,7 @@ public sealed partial class BlockedSendersViewModel : ObservableObject
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            Error = $"Couldn't read the blocked senders: {Friendly.Message(e)}";
+            Error = $"Couldn't read the restricted users: {Friendly.Message(e)}";
         }
         finally
         {

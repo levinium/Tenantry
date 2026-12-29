@@ -67,7 +67,7 @@ public static partial class DeliveryErrors
         (5, 1, 1) => ("The address doesn't exist: a typo, a deleted mailbox, or an old entry in the sender's autocomplete.",
             "Check the address. Remove the old entry from the sender's autocomplete. After a migration, add the old X500 address to the mailbox."),
         (5, 1, 8) => ("The sender's account is blocked from sending because it sent spam: usually a hacked account.",
-            "Secure the account (reset the password, sign it out everywhere), then unblock it in Blocked Senders."),
+            "Secure the account (reset the password, sign it out everywhere), then unblock it in Mail & Security, Restricted Users."),
         (5, 1, 10) => ("The recipient wasn't found.", "Check the address. For someone in your organization, check their mailbox exists and has synced."),
         (5, 1, 90) or (5, 2, 2) => ("The sender went over the limit of recipients or messages they can send.",
             "Check whether the account was hacked. Newsletters belong in a bulk-mail service."),
