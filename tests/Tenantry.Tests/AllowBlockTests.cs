@@ -100,6 +100,44 @@ public sealed class AllowBlockTests
         Assert.Contains("\"Notes\":\"n\"", calls[2]);
     }
 
+    [Theory]
+    [InlineData("Blocked from message trace: \"Re:\"", "Blocked from message trace: \u201CRe:\u201D")]
+    [InlineData("say \"a\" and \"b", "say \u201Ca\u201D and \u201Cb")]
+    [InlineData("it's a\\b <c> & {d}", "it's a\\b <c> & {d}")]
+    public void Notes_swap_straight_double_quotes_for_curly_ones(string typed, string sent) =>
+        Assert.Equal(sent, AllowBlock.SafeNotes(typed));
+
+    [Fact]
+    public async Task A_note_with_quotes_is_sent_with_curly_quotes_from_every_path()
+    {
+        var exchange = new FakeCmdlets((cmdlet, _) => cmdlet.StartsWith("Get-", StringComparison.Ordinal) ? """[{"Action":"Block","Notes":"x"}]""" : "[]");
+        var executor = Executor(exchange);
+        var target = ListEntryChange.TargetFor(ListKind.Sender, "zz-tenantry-test-q@example.com");
+
+        await executor.ApplyAsync(new AddListEntry(target, ListKind.Sender, true, ListExpiry.Never, "Blocked from message trace: \"Re:\""), Ct);
+        await executor.ApplyAsync(new UpdateListEntry(target, ListKind.Sender, "id-1", ListExpiry.Never, ListExpiry.Never, "old", "a \"b\""), Ct);
+
+        string Notes(string cmdlet) => System.Text.Json.JsonDocument.Parse(exchange.Calls.Single(c => c.Cmdlet == cmdlet).Parameters).RootElement.GetProperty("Notes").GetString()!;
+        Assert.Equal("Blocked from message trace: \u201CRe:\u201D", Notes("New-TenantAllowBlockListItems"));
+        Assert.Equal("a \u201Cb\u201D", Notes("Set-TenantAllowBlockListItems"));
+    }
+
+    [Fact]
+    public async Task An_error_row_from_Exchange_fails_the_change_instead_of_waiting_for_it()
+    {
+        // Seen live: Exchange answers a bad note with this row, creates nothing, and raises no error.
+        var exchange = new FakeCmdlets((cmdlet, _) => cmdlet == "New-TenantAllowBlockListItems"
+            ? """[{"Error":"UnableToDeserializePostBody: were unable to deserialize","Identity":"","Value":"zz-tenantry-test-q@example.com"}]"""
+            : "[]");
+        var target = ListEntryChange.TargetFor(ListKind.Sender, "zz-tenantry-test-q@example.com");
+
+        var result = await Executor(exchange).ApplyAsync(new AddListEntry(target, ListKind.Sender, true, ListExpiry.Never, null), Ct);
+
+        Assert.Equal(ChangeOutcome.Failed, result.Outcome);
+        Assert.Contains("UnableToDeserializePostBody", result.Detail);
+        Assert.DoesNotContain(exchange.Calls, c => c.Cmdlet.StartsWith("Get-", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Spoofed_senders_and_removals_use_their_own_cmdlets()
     {

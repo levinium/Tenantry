@@ -425,7 +425,7 @@ public sealed partial class GraphChangeExecutor
         parameters[change.Block ? "Block" : "Allow"] = true;
         AddExpiry(parameters, change.Expiry);
         if (change.Notes is { Length: > 0 } notes)
-            parameters["Notes"] = notes;
+            parameters["Notes"] = AllowBlock.SafeNotes(notes);
         return ("New-TenantAllowBlockListItems", parameters);
     }
 
@@ -457,15 +457,16 @@ public sealed partial class GraphChangeExecutor
         if (change.NewExpiry != change.OldExpiry)
             AddExpiry(parameters, change.NewExpiry);
         if ((change.NewNotes ?? "") != (change.OldNotes ?? ""))
-            parameters["Notes"] = change.NewNotes ?? "";
+            parameters["Notes"] = AllowBlock.SafeNotes(change.NewNotes ?? "");
         return parameters;
     }
 
     Task<ApplyResult> UpdateListEntryAsync(UpdateListEntry change, CancellationToken cancellationToken)
     {
         var parameters = UpdateListEntryParameters(change);
+        var notes = AllowBlock.SafeNotes(change.NewNotes ?? "");
         return RunCheckedAsync("Set-TenantAllowBlockListItems", parameters, ct => ReadEntry(change.Kind, change.Entry.Name, ct),
-            rows => rows.Any(r => (r.TryGetProperty("Notes", out var n) ? n.GetString() ?? "" : "") == (change.NewNotes ?? "")),
+            rows => rows.Any(r => (r.TryGetProperty("Notes", out var n) ? n.GetString() ?? "" : "") == notes),
             cancellationToken);
     }
 
@@ -603,7 +604,7 @@ public sealed partial class GraphChangeExecutor
         else
             parameters["RemoveAfter"] = change.RemoveAfterDays ?? AllowedSenderDays;
         if (change.Notes is { Length: > 0 } notes)
-            parameters["Notes"] = notes;
+            parameters["Notes"] = AllowBlock.SafeNotes(notes);
         return parameters;
     }
 

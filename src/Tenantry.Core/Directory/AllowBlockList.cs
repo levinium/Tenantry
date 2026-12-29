@@ -81,6 +81,31 @@ public static partial class AllowBlock
         _ => "Spoof",
     };
 
+    /// <summary>
+    /// A note as Exchange can store it. A straight double quote makes Exchange drop the whole
+    /// entry: it answers with a row whose Error is "UnableToDeserializePostBody" and creates
+    /// nothing (seen live). Curly quotes, apostrophes, backslashes and the like are kept as typed,
+    /// so straight quotes become curly ones, opening and closing in turn.
+    /// </summary>
+    public static string SafeNotes(string notes)
+    {
+        if (!notes.Contains('"'))
+            return notes;
+        var text = new System.Text.StringBuilder(notes.Length);
+        var open = true;
+        foreach (var c in notes)
+        {
+            if (c == '"')
+            {
+                text.Append(open ? '\u201C' : '\u201D');
+                open = !open;
+            }
+            else
+                text.Append(c);
+        }
+        return text.ToString();
+    }
+
     /// <summary>What's wrong with a value typed for a kind of entry, or null when it's fine.</summary>
     public static string? Problem(ListKind kind, string value)
     {

@@ -22,7 +22,11 @@ public sealed partial class GraphChangeExecutor
             return NoExchange;
         try
         {
-            await exchange.InvokeAsync(endpoint, cmdlet, parameters, cancellationToken);
+            // Some cmdlets report a refusal as an output row with an Error instead of failing:
+            // New-TenantAllowBlockListItems answers "UnableToDeserializePostBody" and creates
+            // nothing (seen live). Without this, it looked accepted and never appeared.
+            if (RowError(await exchange.InvokeAsync(endpoint, cmdlet, parameters, cancellationToken)) is { } refused)
+                return new ApplyResult(ChangeOutcome.Failed, $"Exchange refused it: {refused}");
         }
         catch (CmdletException e)
         {
@@ -49,6 +53,11 @@ public sealed partial class GraphChangeExecutor
         return new ApplyResult(ChangeOutcome.AppliedNotYetVisible,
             "Exchange accepted the change but still shows the old state; it usually appears within a minute.");
     }
+
+    /// <summary>The first output row's Error, when a cmdlet reported a refusal that way; null otherwise.</summary>
+    internal static string? RowError(IReadOnlyList<JsonElement> rows) =>
+        rows.Select(r => r.ValueKind == JsonValueKind.Object && r.TryGetProperty("Error", out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null)
+            .FirstOrDefault(e => !string.IsNullOrWhiteSpace(e));
 
     Task<IReadOnlyList<JsonElement>> Read(string cmdlet, Dictionary<string, object?> parameters, CancellationToken cancellationToken, params string[] select) =>
         exchange!.InvokeAsync(CmdletEndpoint.Exchange, cmdlet, parameters, cancellationToken, select);
